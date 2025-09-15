@@ -11,13 +11,15 @@ import { useMemo, useState } from 'react';
 export function TrendingTokensTable() {
   const [chain, setChain] = useState<SupportedChainName | null>(null);
   const [excludeHoneypots, setExcludeHoneypots] = useState(false);
+  const [minVolume, setMinVolume] = useState<number | null>(null);
   const params = useMemo(() => {
     return {
       ...TRENDING_TOKENS_FILTERS,
       chain,
+      minVol24H: minVolume,
       isNotHP: excludeHoneypots,
     } satisfies GetScannerResultParams;
-  }, [chain, excludeHoneypots]);
+  }, [chain, minVolume, excludeHoneypots]);
   const query = useQuery({
     queryKey: ['trending-tokens', params],
     queryFn: () => getScanner(params),
@@ -39,6 +41,7 @@ export function TrendingTokensTable() {
   return (
     <>
       <ChainFilter chain={chain} onChainChange={setChain} />
+      <MinVolumeFilter minVolume={minVolume} onMinVolumeChange={setMinVolume} />
       <ExcludeHoneypotsFilter
         excludeHoneypots={excludeHoneypots}
         onExcludeHoneypotsChange={setExcludeHoneypots}
@@ -173,6 +176,41 @@ function ChainFilter({
         BSC
       </label>
     </div>
+  );
+}
+
+const ALL_VOLUME_VALUE = '';
+function MinVolumeFilter({
+  minVolume,
+  onMinVolumeChange,
+}: {
+  minVolume: number | null;
+  onMinVolumeChange: (minVolume: number | null) => void;
+}) {
+  return (
+    <label>
+      Min Volume
+      <select
+        value={minVolume ?? ALL_VOLUME_VALUE}
+        onChange={(event) =>
+          onMinVolumeChange(
+            event.target.value === ALL_VOLUME_VALUE
+              ? null
+              : Number(event.target.value)
+          )
+        }
+      >
+        <option value={ALL_VOLUME_VALUE}>All</option>
+        <option value={1000}>$1k</option>
+        <option value={5000}>$5k</option>
+        <option value={10000}>$10k</option>
+        <option value={50000}>$50k</option>
+        <option value={100000}>$100k</option>
+        <option value={250000}>$250k</option>
+        <option value={500000}>$500k</option>
+        <option value={1000000}>$1M</option>
+      </select>
+    </label>
   );
 }
 
