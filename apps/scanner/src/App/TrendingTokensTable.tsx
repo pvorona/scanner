@@ -33,6 +33,8 @@ export function TrendingTokensTable() {
 
   useWebSocketSubscription(params);
 
+  console.log('TrendingTokensTable render');
+
   if (query.isLoading) {
     return <div>Loading...</div>;
   }
