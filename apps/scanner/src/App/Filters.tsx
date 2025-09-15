@@ -1,5 +1,49 @@
 import type { SupportedChainName } from './types';
 
+export function Filters({
+  chain,
+  minVolume,
+  maxAge,
+  minLiquidity,
+  excludeHoneypots,
+  onChainChange,
+  onMinVolumeChange,
+  onMaxAgeChange,
+  onMinLiquidityChange,
+  onExcludeHoneypotsChange,
+}: {
+  chain: SupportedChainName | null;
+  minVolume: number | null;
+  maxAge: number | null;
+  minLiquidity: number | null;
+  excludeHoneypots: boolean;
+  onChainChange: (chain: SupportedChainName | null) => void;
+  onMinVolumeChange: (minVolume: number | null) => void;
+  onMaxAgeChange: (maxAge: number | null) => void;
+  onMinLiquidityChange: (minLiquidity: number | null) => void;
+  onExcludeHoneypotsChange: (excludeHoneypots: boolean) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-4 px-2.5 py-2 text-[11px] uppercase tracking-wide text-gray-300">
+      <ChainFilter chain={chain} onChainChange={onChainChange} />
+      <MinVolumeFilter
+        minVolume={minVolume}
+        onMinVolumeChange={onMinVolumeChange}
+      />
+      <MaxAgeFilter maxAge={maxAge} onMaxAgeChange={onMaxAgeChange} />
+      <MinLiquidityFilter
+        minLiquidity={minLiquidity}
+        onMinLiquidityChange={onMinLiquidityChange}
+      />
+      <ExcludeHoneypotsFilter
+        excludeHoneypots={excludeHoneypots}
+        onExcludeHoneypotsChange={onExcludeHoneypotsChange}
+      />
+    </div>
+  );
+}
+
+const ALL_CHAINS_VALUE = null;
 export function ChainFilter({
   chain,
   onChainChange,
@@ -15,8 +59,8 @@ export function ChainFilter({
           type="radio"
           name="chain"
           className="accent-teal-500 focus-visible:outline-none focus-visible:ring-0"
-          checked={chain === null}
-          onChange={() => onChainChange(null)}
+          checked={chain === ALL_CHAINS_VALUE}
+          onChange={() => onChainChange(ALL_CHAINS_VALUE)}
         />
         <span className="normal-case tracking-normal text-xs">All</span>
       </label>

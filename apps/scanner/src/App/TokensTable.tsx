@@ -3,12 +3,83 @@ import {
   type GetScannerResultParams,
   type ScannerApiResponse,
   type ScannerResult,
+  type SerdeRankBy,
+  type OrderBy,
 } from './types';
 import { memo, useEffect, useRef, useState } from 'react';
 import { animateOnce } from './animateOnce';
 import { formatTimeSince } from './formatTimeSince';
 import { useStateRef } from './useStateRef';
 import { useGetScannerPairsInfiniteQuery } from '../scannerApi';
+
+function SortDirectionIcon({
+  active,
+  orderBy,
+}: {
+  active: boolean;
+  orderBy: OrderBy;
+}) {
+  if (!active) return null;
+
+  const symbol = orderBy === 'asc' ? '▲' : '▼';
+
+  return <span className="text-[10px] leading-none">{symbol}</span>;
+}
+
+function SortableHeader({
+  label,
+  rankByKey,
+  className,
+  justify = 'end',
+  sort,
+  onSortChange,
+}: {
+  label: string;
+  rankByKey: SerdeRankBy;
+  className: string;
+  justify?: 'start' | 'end' | 'center';
+  sort: { rankBy: SerdeRankBy; orderBy: OrderBy };
+  onSortChange: (sort: { rankBy: SerdeRankBy; orderBy: OrderBy }) => void;
+}) {
+  const isActive = sort.rankBy === rankByKey;
+  const nextOrder: OrderBy = isActive
+    ? sort.orderBy === 'asc'
+      ? 'desc'
+      : 'asc'
+    : 'desc';
+
+  const justifyClass =
+    justify === 'start'
+      ? 'justify-start'
+      : justify === 'center'
+      ? 'justify-center'
+      : 'justify-end';
+
+  return (
+    <th
+      className={`${className} cursor-pointer`}
+      onClick={() => onSortChange({ rankBy: rankByKey, orderBy: nextOrder })}
+      aria-sort={
+        isActive
+          ? sort.orderBy === 'asc'
+            ? 'ascending'
+            : 'descending'
+          : 'none'
+      }
+    >
+      <span className={`inline-flex w-full ${justifyClass}`}>
+        <span
+          className={`inline-flex items-center gap-1 select-none ${
+            isActive ? 'text-white' : ''
+          }`}
+        >
+          <span>{label}</span>
+          <SortDirectionIcon active={isActive} orderBy={sort.orderBy} />
+        </span>
+      </span>
+    </th>
+  );
+}
 
 const currencyFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -26,7 +97,15 @@ const numberFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 });
 
-export function TokensTable({ filter }: { filter: GetScannerResultParams }) {
+export function TokensTable({
+  filter,
+  sort,
+  onSortChange,
+}: {
+  filter: GetScannerResultParams;
+  sort: { rankBy: SerdeRankBy; orderBy: OrderBy };
+  onSortChange: (sort: { rankBy: SerdeRankBy; orderBy: OrderBy }) => void;
+}) {
   const query = useGetScannerPairsInfiniteQuery(filter);
 
   return (
@@ -48,6 +127,8 @@ export function TokensTable({ filter }: { filter: GetScannerResultParams }) {
           <Table
             pages={query.data.pages}
             onScrolledToBottom={() => query.fetchNextPage()}
+            sort={sort}
+            onSortChange={onSortChange}
           />
         );
       })()}
@@ -58,9 +139,13 @@ export function TokensTable({ filter }: { filter: GetScannerResultParams }) {
 function Table({
   pages,
   onScrolledToBottom,
+  sort,
+  onSortChange,
 }: {
   pages: readonly ScannerApiResponse[];
   onScrolledToBottom: () => void;
+  sort: { rankBy: SerdeRankBy; orderBy: OrderBy };
+  onSortChange: (sort: { rankBy: SerdeRankBy; orderBy: OrderBy }) => void;
 }) {
   const [bottomElement, setBottomElement] =
     useState<HTMLTableRowElement | null>(null);
@@ -98,17 +183,69 @@ function Table({
               Token
             </th>
             <th className="px-2.5 py-2 min-w-[48px] text-right">Price</th>
-            <th className="px-2.5 py-2 min-w-[50px] text-right">Age</th>
-            <th className="px-2.5 py-2 min-w-[100px] text-right">Volume</th>
-            <th className="px-2.5 py-2 min-w-[100px] text-right">
-              Transactions
-            </th>
-            <th className="px-2.5 py-2 min-w-[70px] text-right">Market Cap</th>
-            <th className="px-2.5 py-2 min-w-[100px] text-right">Liquidity</th>
-            <th className="px-2.5 py-2 min-w-[70px] text-right">5m</th>
-            <th className="px-2.5 py-2 min-w-[70px] text-right">1h</th>
-            <th className="px-2.5 py-2 min-w-[70px] text-right">6h</th>
-            <th className="px-2.5 py-2 min-w-[70px] text-right">24h</th>
+            <SortableHeader
+              label="Age"
+              rankByKey="age"
+              className="px-2.5 py-2 min-w-[50px] text-right"
+              sort={sort}
+              onSortChange={onSortChange}
+            />
+            <SortableHeader
+              label="Volume"
+              rankByKey="volume"
+              className="px-2.5 py-2 min-w-[100px] text-right"
+              sort={sort}
+              onSortChange={onSortChange}
+            />
+            <SortableHeader
+              label="Transactions"
+              rankByKey="txns"
+              className="px-2.5 py-2 min-w-[100px] text-right"
+              sort={sort}
+              onSortChange={onSortChange}
+            />
+            <SortableHeader
+              label="Market Cap"
+              rankByKey="mcap"
+              className="px-2.5 py-2 min-w-[70px] text-right"
+              sort={sort}
+              onSortChange={onSortChange}
+            />
+            <SortableHeader
+              label="Liquidity"
+              rankByKey="liquidity"
+              className="px-2.5 py-2 min-w-[100px] text-right"
+              sort={sort}
+              onSortChange={onSortChange}
+            />
+            <SortableHeader
+              label="5m"
+              rankByKey="price5M"
+              className="px-2.5 py-2 min-w-[70px] text-right"
+              sort={sort}
+              onSortChange={onSortChange}
+            />
+            <SortableHeader
+              label="1h"
+              rankByKey="price1H"
+              className="px-2.5 py-2 min-w-[70px] text-right"
+              sort={sort}
+              onSortChange={onSortChange}
+            />
+            <SortableHeader
+              label="6h"
+              rankByKey="price6H"
+              className="px-2.5 py-2 min-w-[70px] text-right"
+              sort={sort}
+              onSortChange={onSortChange}
+            />
+            <SortableHeader
+              label="24h"
+              rankByKey="price24H"
+              className="px-2.5 py-2 min-w-[70px] text-right"
+              sort={sort}
+              onSortChange={onSortChange}
+            />
             <th className="px-2.5 py-2 min-w-[360px] text-center">Audit</th>
           </tr>
         </thead>
