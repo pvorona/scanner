@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Filters } from './Filters';
-import { TokensTable } from './TokensTable';
+import { TokensTable } from './Table';
 import type {
   GetScannerResultParams,
   SerdeRankBy,

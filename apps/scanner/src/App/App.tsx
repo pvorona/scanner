@@ -7,7 +7,7 @@ import {
   MinLiquidityFilter,
   MinVolumeFilter,
 } from './Filters';
-import { TokensTable } from './TokensTable';
+import { TokensTable } from './Table';
 import {
   NEW_TOKENS_FILTERS,
   TRENDING_TOKENS_FILTERS,
@@ -21,8 +21,12 @@ import { FilterableTable } from './FilterableTable';
 export function App() {
   return (
     <div className="flex">
-      <FilterableTable initialFilter={TRENDING_TOKENS_FILTERS} />
-      <FilterableTable initialFilter={NEW_TOKENS_FILTERS} />
+      <div className="w-screen shrink-0">
+        <FilterableTable initialFilter={TRENDING_TOKENS_FILTERS} />
+      </div>
+      <div className="w-screen shrink-0">
+        <FilterableTable initialFilter={NEW_TOKENS_FILTERS} />
+      </div>
     </div>
   );
 }
