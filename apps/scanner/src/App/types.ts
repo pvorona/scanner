@@ -533,3 +533,8 @@ export const NEW_TOKENS_FILTERS: GetScannerResultParams = {
   maxAge: 24 * 60 * 60, // max 24 hours old
   isNotHP: true,
 };
+
+export interface ClientScannerResult extends ScannerResult {
+  isPriceIncreased: boolean;
+  isPriceDecreased: boolean;
+}

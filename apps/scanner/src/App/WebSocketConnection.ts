@@ -9,12 +9,11 @@ export class WebSocketConnection {
   private ws: WebSocket;
   private isScheduledToClose = false;
   private queue: OutgoingWebSocketMessage[] = [];
+  private messageListeners = new Set<
+    (message: IncomingWebSocketMessage) => void
+  >();
 
-  constructor({
-    onMessage,
-  }: {
-    onMessage: (message: IncomingWebSocketMessage) => void;
-  }) {
+  constructor() {
     this.ws = new WebSocket(WS_URL);
     this.ws.addEventListener('open', () => {
       if (this.isScheduledToClose) {
@@ -37,8 +36,18 @@ export class WebSocketConnection {
     this.ws.addEventListener('message', (event) => {
       const data = JSON.parse(event.data) as IncomingWebSocketMessage;
 
-      onMessage(data);
+      for (const listener of this.messageListeners) {
+        listener(data);
+      }
     });
+  }
+
+  onMessage(listener: (message: IncomingWebSocketMessage) => void) {
+    this.messageListeners.add(listener);
+
+    return () => {
+      this.messageListeners.delete(listener);
+    };
   }
 
   send(message: OutgoingWebSocketMessage) {

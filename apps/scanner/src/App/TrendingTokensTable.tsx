@@ -3,11 +3,30 @@ import {
   chainIdToName,
   TRENDING_TOKENS_FILTERS,
   type GetScannerResultParams,
+  type ScannerResult,
   type SupportedChainName,
 } from './types';
 import { getScanner } from './api';
-import { useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  memo,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type Dispatch,
+} from 'react';
 import { WebSocketConnectionContext } from './WebSocketConnectionContext';
+import {
+  ChainFilter,
+  MinVolumeFilter,
+  MaxAgeFilter,
+  MinLiquidityFilter,
+  ExcludeHoneypotsFilter,
+} from './Filters';
+import { animateOnce } from './animateOnce';
 
 export function TrendingTokensTable() {
   const [chain, setChain] = useState<SupportedChainName | null>(null);
@@ -25,8 +44,9 @@ export function TrendingTokensTable() {
       isNotHP: excludeHoneypots,
     } satisfies GetScannerResultParams;
   }, [chain, minVolume, maxAge, minLiquidity, excludeHoneypots]);
+  const queryKey = ['trending-tokens', filter];
   const query = useQuery({
-    queryKey: ['trending-tokens', filter],
+    queryKey,
     queryFn: () => getScanner(filter),
     retry: false,
   });
@@ -111,18 +131,6 @@ export function TrendingTokensTable() {
 
   console.log('TrendingTokensTable render');
 
-  if (query.isLoading) {
-    return <div>Loading...</div>;
-  }
-
-  if (query.isError) {
-    return <div>Error: {query.error.message}</div>;
-  }
-
-  if (!query.data) {
-    return <div>No data</div>;
-  }
-
   return (
     <>
       <ChainFilter chain={chain} onChainChange={setChain} />
@@ -136,259 +144,280 @@ export function TrendingTokensTable() {
         excludeHoneypots={excludeHoneypots}
         onExcludeHoneypotsChange={setExcludeHoneypots}
       />
-      <table>
-        <thead>
-          <tr>
-            <th>Token Name/Symbol (with chain name)</th>
-            <th>Exchange (router or virtualRouter)</th>
-            <th>Price (USD)</th>
-            <th>Market Cap (see Market Cap Calculation section below)</th>
-            <th>Volume (24h)</th>
-            <th>Price Change (5m, 1h, 6h, 24h)</th>
-            <th>Age</th>
-            <th>Buys/Sells count</th>
-            <th>Liquidity</th>
-            <th>Audit indicators (verified, mintable, etc.)</th>
-            <th>Social links indicators</th>
-          </tr>
-        </thead>
-        <tbody>
-          {query.data.pairs.map((pair) => (
-            <tr key={pair.pairAddress}>
-              <th>
-                {pair.token0Symbol}/{pair.token1Symbol} (
-                {chainIdToName(pair.chainId)})
-              </th>
-              <th>
-                {pair.routerAddress} {pair.virtualRouterType}
-              </th>
-              <th>{pair.price}</th>
-              <th>
-                {(() => {
-                  if (Number(pair.currentMcap) > 0) {
-                    return pair.currentMcap;
-                  }
 
-                  if (Number(pair.initialMcap) > 0) {
-                    return pair.initialMcap;
-                  }
+      {(() => {
+        if (query.isLoading) {
+          return <div>Loading...</div>;
+        }
 
-                  if (Number(pair.pairMcapUsd) > 0) {
-                    return pair.pairMcapUsd;
-                  }
+        if (query.isError) {
+          return <div>Error: {query.error.message}</div>;
+        }
 
-                  if (Number(pair.pairMcapUsdInitial) > 0) {
-                    return pair.pairMcapUsdInitial;
-                  }
+        if (!query.data) {
+          return <div>No data</div>;
+        }
 
-                  return 0;
-                })()}
-              </th>
-              <th>{pair.volume}</th>
-              <th>
-                {pair.diff5M}, {pair.diff1H}, {pair.diff6H}, {pair.diff24H}
-              </th>
-              <th>{pair.age}</th>
-              <th>
-                {pair.buys}/{pair.sells}
-              </th>
-              <th>{pair.liquidity}</th>
-              {/* TODO */}
-              <th>Audit indicators (verified, mintable, etc.)</th>
-              {/* TODO */}
-              <th>Social links indicators</th>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+        return <TableWrapper pairs={query.data.pairs} />;
+      })()}
     </>
   );
 }
 
-function ChainFilter({
-  chain,
-  onChainChange,
-}: {
-  chain: SupportedChainName | null;
-  onChainChange: (chain: SupportedChainName | null) => void;
-}) {
-  return (
-    <div>
-      Chain
-      <label>
-        <input
-          type="radio"
-          name="chain"
-          checked={chain === null}
-          onChange={() => onChainChange(null)}
-        />
-        All Chains
-      </label>
-      <label>
-        <input
-          type="radio"
-          name="chain"
-          value="ETH"
-          checked={chain === 'ETH'}
-          onChange={() => onChainChange('ETH')}
-        />
-        ETH
-      </label>
-      <label>
-        <input
-          type="radio"
-          name="chain"
-          value="SOL"
-          checked={chain === 'SOL'}
-          onChange={() => onChainChange('SOL')}
-        />
-        SOL
-      </label>
-      <label>
-        <input
-          type="radio"
-          name="chain"
-          value="BASE"
-          checked={chain === 'BASE'}
-          onChange={() => onChainChange('BASE')}
-        />
-        BASE
-      </label>
-      <label>
-        <input
-          type="radio"
-          name="chain"
-          value="BSC"
-          checked={chain === 'BSC'}
-          onChange={() => onChainChange('BSC')}
-        />
-        BSC
-      </label>
-    </div>
-  );
-}
+type PairAddress = string;
+type PairsStore = {
+  byId: Record<PairAddress, ScannerResult>;
+  ids: PairAddress[];
+};
+type PairsStoreAction = {
+  type: 'update_pair';
+  payload: {
+    id: PairAddress;
+    patch: Partial<ScannerResult>;
+  };
+};
 
-const ALL_VOLUMES_VALUE = '';
-function MinVolumeFilter({
-  minVolume,
-  onMinVolumeChange,
-}: {
-  minVolume: number | null;
-  onMinVolumeChange: (minVolume: number | null) => void;
-}) {
-  return (
-    <label>
-      Min Volume
-      <select
-        value={minVolume ?? ALL_VOLUMES_VALUE}
-        onChange={(event) =>
-          onMinVolumeChange(
-            event.target.value === ALL_VOLUMES_VALUE
-              ? null
-              : Number(event.target.value)
-          )
+const PairsStoreContext = createContext<PairsStore>({
+  ids: [],
+  byId: {},
+});
+
+const PairsStoreDispatchContext = createContext<Dispatch<PairsStoreAction>>(
+  () => {
+    throw new Error('Dispatch function not found');
+  }
+);
+
+function TableWrapper({ pairs }: { pairs: readonly ScannerResult[] }) {
+  const initialState = useMemo(() => {
+    const ids: PairAddress[] = [];
+    const byId: Record<PairAddress, ScannerResult> = {};
+
+    for (const pair of pairs) {
+      ids.push(pair.pairAddress);
+      byId[pair.pairAddress] = pair;
+    }
+
+    return { byId, ids } satisfies PairsStore;
+  }, [pairs]);
+
+  const [state, dispatch] = useReducer<PairsStore, [PairsStoreAction]>(
+    (state, action) => {
+      if (action.type === 'update_pair') {
+        return {
+          ...state,
+          byId: {
+            ...state.byId,
+            [action.payload.id]: {
+              ...state.byId[action.payload.id],
+              ...action.payload.patch,
+            },
+          },
+        };
+      }
+
+      throw new Error(`Unknown action type: ${action.type}`);
+    },
+    initialState
+  );
+
+  const ws = useContext(WebSocketConnectionContext);
+
+  useEffect(() => {
+    if (!ws) {
+      return;
+    }
+
+    return ws.onMessage((message) => {
+      if (message.event === 'tick') {
+        console.log('tick', message.data);
+
+        // **Important**: The initial API response provides starting prices, but for real-time price updates you must handle **tick events** from WebSocket.
+
+        // When tick events are received:
+
+        // 1. Extract the latest valid swap from `swaps` array (ignore swaps where `isOutlier: true`)
+        // 2. Update token price using `priceToken1Usd` from the latest swap
+        // 3. Recalculate market cap using: `totalSupply * newPrice`
+        // 4. Update transaction counts (buys/sells) and volume
+
+        // Example tick event handling:
+
+        // ```typescript
+        // // From tick event data.swaps, get the latest non-outlier swap
+        // const latestSwap = swaps.filter((swap) => !swap.isOutlier).pop();
+        // if (latestSwap) {
+        //   const newPrice = parseFloat(latestSwap.priceToken1Usd);
+        //   const newMarketCap = totalSupply * newPrice;
+        //   // Update your token data with newPrice and newMarketCap
+        // }
+        // ```
+
+        const latestNonOutlierSwap = message.data.swaps.findLast(
+          (swap) => !swap.isOutlier
+        );
+
+        if (!latestNonOutlierSwap) {
+          return;
         }
-      >
-        <option value={ALL_VOLUMES_VALUE}>All</option>
-        <option value={1000}>$1k</option>
-        <option value={5000}>$5k</option>
-        <option value={10000}>$10k</option>
-        <option value={50000}>$50k</option>
-        <option value={100000}>$100k</option>
-        <option value={250000}>$250k</option>
-        <option value={500000}>$500k</option>
-        <option value={1000000}>$1M</option>
-      </select>
-    </label>
-  );
-}
 
-const ALL_AGES_VALUE = '';
-function MaxAgeFilter({
-  maxAge,
-  onMaxAgeChange,
-}: {
-  maxAge: number | null;
-  onMaxAgeChange: (maxAge: number | null) => void;
-}) {
-  return (
-    <label>
-      Max Age
-      <select
-        value={maxAge ?? ALL_AGES_VALUE}
-        onChange={(event) =>
-          onMaxAgeChange(
-            event.target.value === ALL_AGES_VALUE
-              ? null
-              : Number(event.target.value)
-          )
+        const pair = state.byId[message.data.pair.pair];
+
+        if (!pair) {
+          throw new Error(`Pair not found: ${message.data.pair.pair}`);
         }
-      >
-        <option value={ALL_AGES_VALUE}>All</option>
-        <option value={1 * 60 * 60}>1 hour</option>
-        <option value={3 * 60 * 60}>3 hours</option>
-        <option value={6 * 60 * 60}>6 hours</option>
-        <option value={12 * 60 * 60}>12 hours</option>
-        <option value={24 * 60 * 60}>24 hours</option>
-        <option value={3 * 24 * 60 * 60}>3 days</option>
-        <option value={7 * 24 * 60 * 60}>7 days</option>
-      </select>
-    </label>
+
+        const totalSupply = parseFloat(pair.token1TotalSupplyFormatted);
+        const newPrice = parseFloat(latestNonOutlierSwap.priceToken1Usd);
+        const newMarketCap = totalSupply * newPrice;
+
+        dispatch({
+          type: 'update_pair',
+          payload: {
+            id: message.data.pair.pair,
+            patch: {
+              price: newPrice.toString(),
+              currentMcap: newMarketCap.toString(),
+            },
+          },
+        });
+
+        return;
+      }
+
+      if (message.event === 'pair-stats') {
+        console.log('pair-stats', message.data);
+
+        return;
+      }
+
+      if (message.event === 'scanner-pairs') {
+        console.log('scanner-pairs', message.data);
+
+        return;
+      }
+    });
+  }, [state.byId, ws]);
+
+  return (
+    <PairsStoreContext.Provider value={state}>
+      <PairsStoreDispatchContext.Provider value={dispatch}>
+        <Table ids={state.ids} />
+      </PairsStoreDispatchContext.Provider>
+    </PairsStoreContext.Provider>
   );
 }
 
-const ALL_LIQUIDITIES_VALUE = '';
-function MinLiquidityFilter({
-  minLiquidity,
-  onMinLiquidityChange,
-}: {
-  minLiquidity: number | null;
-  onMinLiquidityChange: (minLiquidity: number | null) => void;
-}) {
+function Table({ ids }: { ids: readonly PairAddress[] }) {
   return (
-    <label>
-      Min Liquidity
-      <select
-        value={minLiquidity ?? ALL_LIQUIDITIES_VALUE}
-        onChange={(event) =>
-          onMinLiquidityChange(
-            event.target.value === ALL_LIQUIDITIES_VALUE
-              ? null
-              : Number(event.target.value)
-          )
-        }
-      >
-        <option value={ALL_LIQUIDITIES_VALUE}>All</option>
-        <option value={1000}>$1k</option>
-        <option value={5000}>$5k</option>
-        <option value={10000}>$10k</option>
-        <option value={50000}>$50k</option>
-        <option value={100000}>$100k</option>
-        <option value={250000}>$250k</option>
-        <option value={500000}>$500k</option>
-        <option value={1000000}>$1M</option>
-      </select>
-    </label>
+    <table>
+      <thead>
+        <tr>
+          <th>Token Name/Symbol (with chain name)</th>
+          <th>Exchange (router or virtualRouter)</th>
+          <th>Price (USD)</th>
+          <th>Market Cap (see Market Cap Calculation section below)</th>
+          <th>Volume (24h)</th>
+          <th>Price Change (5m, 1h, 6h, 24h)</th>
+          <th>Age</th>
+          <th>Buys/Sells count</th>
+          <th>Liquidity</th>
+          <th>Audit indicators (verified, mintable, etc.)</th>
+          <th>Social links indicators</th>
+        </tr>
+      </thead>
+      <tbody>
+        {ids.map((id) => (
+          <TableRowWrapper key={id} pairAddress={id} />
+        ))}
+      </tbody>
+    </table>
   );
 }
 
-function ExcludeHoneypotsFilter({
-  excludeHoneypots,
-  onExcludeHoneypotsChange,
-}: {
-  excludeHoneypots: boolean;
-  onExcludeHoneypotsChange: (excludeHoneypots: boolean) => void;
-}) {
-  return (
-    <div>
-      <label>
-        <input
-          type="checkbox"
-          checked={excludeHoneypots}
-          onChange={() => onExcludeHoneypotsChange(!excludeHoneypots)}
-        />
-        Exclude Honeypots
-      </label>
-    </div>
-  );
+function TableRowWrapper({ pairAddress }: { pairAddress: PairAddress }) {
+  const context = useContext(PairsStoreContext);
+  const pair = context.byId[pairAddress];
+
+  if (!pair) {
+    throw new Error(`Pair not found: ${pairAddress}`);
+  }
+
+  return <TableRow pair={pair} />;
 }
+
+const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
+  const previousPrice = useRef<number | null>(null);
+  const rowRef = useRef<HTMLTableRowElement>(null);
+
+  useEffect(() => {
+    if (rowRef.current === null) {
+      return;
+    }
+
+    const newPrice = parseFloat(pair.price);
+    const oldPrice = previousPrice.current;
+
+    if (oldPrice !== null) {
+      if (newPrice > oldPrice) {
+        animateOnce(rowRef.current, 'animate-price-increased');
+
+        return;
+      }
+
+      if (newPrice < oldPrice) {
+        animateOnce(rowRef.current, 'animate-price-decreased');
+
+        return;
+      }
+    }
+
+    previousPrice.current = newPrice;
+  }, [pair.price]);
+
+  return (
+    <tr ref={rowRef}>
+      <th>
+        {pair.token0Symbol}/{pair.token1Symbol} ({chainIdToName(pair.chainId)})
+      </th>
+      <th>
+        {pair.routerAddress} {pair.virtualRouterType}
+      </th>
+      <th>{pair.price}</th>
+      <th>
+        {(() => {
+          if (Number(pair.currentMcap) > 0) {
+            return pair.currentMcap;
+          }
+
+          if (Number(pair.initialMcap) > 0) {
+            return pair.initialMcap;
+          }
+
+          if (Number(pair.pairMcapUsd) > 0) {
+            return pair.pairMcapUsd;
+          }
+
+          if (Number(pair.pairMcapUsdInitial) > 0) {
+            return pair.pairMcapUsdInitial;
+          }
+
+          return 0;
+        })()}
+      </th>
+      <th>{pair.volume}</th>
+      <th>
+        {pair.diff5M}, {pair.diff1H}, {pair.diff6H}, {pair.diff24H}
+      </th>
+      <th>{pair.age}</th>
+      <th>
+        {pair.buys}/{pair.sells}
+      </th>
+      <th>{pair.liquidity}</th>
+      {/* TODO */}
+      <th>Audit indicators (verified, mintable, etc.)</th>
+      {/* TODO */}
+      <th>Social links indicators</th>
+    </tr>
+  );
+});

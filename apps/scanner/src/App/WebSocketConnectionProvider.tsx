@@ -10,11 +10,7 @@ export function WebSocketConnectionProvider({
   const [ws, setWs] = useState<WebSocketConnection | null>(null);
 
   useEffect(() => {
-    const ws = new WebSocketConnection({
-      onMessage: (message) => {
-        console.log('message', message);
-      },
-    });
+    const ws = new WebSocketConnection();
 
     console.log('Created WebSocket connection');
 
