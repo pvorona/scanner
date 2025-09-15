@@ -1,28 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { API_BASE_URL } from './constants';
-import {
-  chainIdToName,
-  GetScannerResultParams,
-  TRENDING_TOKENS_FILTERS,
-  type ScannerApiResponse,
-} from './types';
-
-async function listTrendingTokens(input: GetScannerResultParams) {
-  const response = await fetch(`${API_BASE_URL}/scanner`, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    // body: JSON.stringify(input),
-  });
-
-  return response.json() as Promise<ScannerApiResponse>;
-}
+import { chainIdToName, TRENDING_TOKENS_FILTERS } from './types';
+import { getScanner } from './api';
 
 export function TrendingTokensTable() {
   const query = useQuery({
     queryKey: ['trending-tokens'],
-    queryFn: () => listTrendingTokens(TRENDING_TOKENS_FILTERS),
+    queryFn: () => getScanner(TRENDING_TOKENS_FILTERS),
     retry: false,
   });
 
@@ -66,21 +49,35 @@ export function TrendingTokensTable() {
               {pair.routerAddress} {pair.virtualRouterType}
             </th>
             <th>{pair.price}</th>
-            {/* TODO */}
-            <th>TODO Market Cap (see Market Cap Calculation section below)</th>
-            {/* <th>Volume (24h)</th> */}
+            <th>
+              {(() => {
+                if (Number(pair.currentMcap) > 0) {
+                  return pair.currentMcap;
+                }
+
+                if (Number(pair.initialMcap) > 0) {
+                  return pair.initialMcap;
+                }
+
+                if (Number(pair.pairMcapUsd) > 0) {
+                  return pair.pairMcapUsd;
+                }
+
+                if (Number(pair.pairMcapUsdInitial) > 0) {
+                  return pair.pairMcapUsdInitial;
+                }
+
+                return 0;
+              })()}
+            </th>
             <th>{pair.volume}</th>
-            {/* <th>Price Change (5m, 1h, 6h, 24h)</th> */}
             <th>
               {pair.diff5M}, {pair.diff1H}, {pair.diff6H}, {pair.diff24H}
             </th>
-            {/* <th>Age</th> */}
             <th>{pair.age}</th>
-            {/* <th>Buys/Sells count</th> */}
             <th>
               {pair.buys}/{pair.sells}
             </th>
-            {/* <th>Liquidity</th> */}
             <th>{pair.liquidity}</th>
             {/* TODO */}
             <th>TODO Audit indicators (verified, mintable, etc.)</th>
