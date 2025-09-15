@@ -232,27 +232,6 @@ function TableWrapper({ pairs }: { pairs: readonly ScannerResult[] }) {
       if (message.event === 'tick') {
         console.log('tick', message.data);
 
-        // **Important**: The initial API response provides starting prices, but for real-time price updates you must handle **tick events** from WebSocket.
-
-        // When tick events are received:
-
-        // 1. Extract the latest valid swap from `swaps` array (ignore swaps where `isOutlier: true`)
-        // 2. Update token price using `priceToken1Usd` from the latest swap
-        // 3. Recalculate market cap using: `totalSupply * newPrice`
-        // 4. Update transaction counts (buys/sells) and volume
-
-        // Example tick event handling:
-
-        // ```typescript
-        // // From tick event data.swaps, get the latest non-outlier swap
-        // const latestSwap = swaps.filter((swap) => !swap.isOutlier).pop();
-        // if (latestSwap) {
-        //   const newPrice = parseFloat(latestSwap.priceToken1Usd);
-        //   const newMarketCap = totalSupply * newPrice;
-        //   // Update your token data with newPrice and newMarketCap
-        // }
-        // ```
-
         const latestNonOutlierSwap = message.data.swaps.findLast(
           (swap) => !swap.isOutlier
         );
@@ -287,6 +266,24 @@ function TableWrapper({ pairs }: { pairs: readonly ScannerResult[] }) {
 
       if (message.event === 'pair-stats') {
         console.log('pair-stats', message.data);
+
+        dispatch({
+          type: 'update_pair',
+          payload: {
+            id: message.data.pair.pairAddress,
+            patch: {
+              isMintAuthDisabled: message.data.pair.mintAuthorityRenounced,
+              isFreezeAuthDisabled: message.data.pair.freezeAuthorityRenounced,
+              honeyPot: !message.data.pair.token1IsHoneypot,
+              contractVerified: message.data.pair.isVerified,
+              discordLink: message.data.pair.linkDiscord,
+              telegramLink: message.data.pair.linkTelegram,
+              twitterLink: message.data.pair.linkTwitter,
+              webLink: message.data.pair.linkWebsite,
+              dexPaid: message.data.pair.dexPaid,
+            },
+          },
+        });
 
         return;
       }
@@ -414,8 +411,9 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
         {pair.buys}/{pair.sells}
       </th>
       <th>{pair.liquidity}</th>
-      {/* TODO */}
-      <th>Audit indicators (verified, mintable, etc.)</th>
+      <th>
+        <AuditIndicators pair={pair} />
+      </th>
       <th>
         <SocialLinks pair={pair} />
       </th>
@@ -423,9 +421,21 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
   );
 });
 
+function AuditIndicators({ pair }: { pair: ScannerResult }) {
+  return (
+    <div className="flex gap-2">
+      {!pair.isMintAuthDisabled && <div>Mintable</div>}
+      {!pair.isFreezeAuthDisabled && <div>Freezable</div>}
+      {pair.honeyPot && <div>Honeypot</div>}
+      {pair.contractVerified && <div>Contract Verified</div>}
+      {pair.dexPaid && <div>DexPaid</div>}
+    </div>
+  );
+}
+
 function SocialLinks({ pair }: { pair: ScannerResult }) {
   return (
-    <div className='flex gap-2'>
+    <div className="flex gap-2">
       {pair.telegramLink && (
         <a href={pair.telegramLink} target="_blank" rel="noopener noreferrer">
           Telegram
