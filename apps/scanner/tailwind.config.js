@@ -14,12 +14,12 @@ module.exports = {
     extend: {
       keyframes: {
         'price-increased': {
-          '0%': { backgroundColor: 'green' },
-          '100%': { backgroundColor: 'transparent' },
+          '0%': { color: 'green' },
+          '100%': { color: 'white' },
         },
         'price-decreased': {
-          '0%': { backgroundColor: 'red' },
-          '100%': { backgroundColor: 'transparent' },
+          '0%': { color: 'red' },
+          '100%': { color: 'white' },
         },
       },
       animation: {
