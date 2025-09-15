@@ -6,8 +6,8 @@ import {
   type SupportedChainName,
 } from './types';
 import { getScanner } from './api';
-import { useMemo, useState } from 'react';
-import { useWebSocketSubscription } from './useWebSocketSubscription';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { WebSocketConnectionContext } from './WebSocketConnectionContext';
 
 export function TrendingTokensTable() {
   const [chain, setChain] = useState<SupportedChainName | null>(null);
@@ -15,7 +15,7 @@ export function TrendingTokensTable() {
   const [minVolume, setMinVolume] = useState<number | null>(null);
   const [maxAge, setMaxAge] = useState<number | null>(null);
   const [minLiquidity, setMinLiquidity] = useState<number | null>(null);
-  const params = useMemo(() => {
+  const filter = useMemo(() => {
     return {
       ...TRENDING_TOKENS_FILTERS,
       chain,
@@ -26,12 +26,88 @@ export function TrendingTokensTable() {
     } satisfies GetScannerResultParams;
   }, [chain, minVolume, maxAge, minLiquidity, excludeHoneypots]);
   const query = useQuery({
-    queryKey: ['trending-tokens', params],
-    queryFn: () => getScanner(params),
+    queryKey: ['trending-tokens', filter],
+    queryFn: () => getScanner(filter),
     retry: false,
   });
 
-  useWebSocketSubscription(params);
+  const ws = useContext(WebSocketConnectionContext);
+
+  useEffect(() => {
+    if (!ws) {
+      console.log('WebSocket connection not found');
+
+      return;
+    }
+
+    ws.send({
+      event: 'scanner-filter',
+      data: filter,
+    });
+
+    return () => {
+      ws.send({
+        event: 'unsubscribe-scanner-filter',
+        data: filter,
+      });
+    };
+  }, [ws, filter]);
+
+  useEffect(() => {
+    if (!ws) {
+      console.log('WebSocket connection not found');
+
+      return;
+    }
+
+    if (!query.data) {
+      console.log('No data');
+
+      return;
+    }
+
+    for (const pair of query.data.pairs) {
+      ws.send({
+        event: 'subscribe-pair',
+        data: {
+          pair: pair.pairAddress,
+          token: pair.token1Address,
+          chain: chainIdToName(pair.chainId),
+        },
+      });
+
+      ws.send({
+        event: 'subscribe-pair-stats',
+        data: {
+          pair: pair.pairAddress,
+          token: pair.token1Address,
+          chain: chainIdToName(pair.chainId),
+        },
+      });
+    }
+
+    return () => {
+      for (const pair of query.data.pairs) {
+        ws.send({
+          event: 'unsubscribe-pair',
+          data: {
+            pair: pair.pairAddress,
+            token: pair.token1Address,
+            chain: chainIdToName(pair.chainId),
+          },
+        });
+
+        ws.send({
+          event: 'unsubscribe-pair-stats',
+          data: {
+            pair: pair.pairAddress,
+            token: pair.token1Address,
+            chain: chainIdToName(pair.chainId),
+          },
+        });
+      }
+    };
+  }, [query.data, ws, chain]);
 
   console.log('TrendingTokensTable render');
 
