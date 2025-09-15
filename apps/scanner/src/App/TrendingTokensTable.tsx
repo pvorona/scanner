@@ -134,26 +134,26 @@ function Table({
   }, [bottomElement, onScrolledToBottomRef]);
 
   return (
-    <div className="w-full overflow-auto">
-      <table className="table-fixed w-full border-separate border-spacing-0 text-xs">
+    <div className="w-full overflow-x-auto">
+      <table className="table-auto w-full border-separate border-spacing-0 text-xs">
         <thead className="sticky top-0 z-10 text-left text-[11px] uppercase tracking-wide text-gray-300">
           <tr className="bg-[#0b1c22]">
-            <th className="sticky left-0 px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] min-w-[196px] text-white">
+            <th className="sticky left-0 z-20 bg-[#0b1c22] px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] min-w-[160px] text-white">
               Token
             </th>
-            <th className="pr-2.5 py-2 min-w-[110px] text-right">Price</th>
-            <th className="pr-2.5 py-2 min-w-[55px] text-right">Age</th>
-            <th className="pr-2.5 py-2 min-w-[120px] text-right">Volume</th>
-            <th className="pr-2.5 py-2 min-w-[120px] text-right">
+            <th className="px-2.5 py-2 min-w-[48px] text-right">Price</th>
+            <th className="px-2.5 py-2 min-w-[50px] text-right">Age</th>
+            <th className="px-2.5 py-2 min-w-[100px] text-right">Volume</th>
+            <th className="px-2.5 py-2 min-w-[100px] text-right">
               Transactions
             </th>
-            <th className="pr-2.5 py-2 min-w-[80px] text-right">Market Cap</th>
-            <th className="pr-2.5 py-2 min-w-[140px] text-right">Liquidity</th>
-            <th className="pr-2.5 py-2 min-w-[140px] text-right">5m</th>
-            <th className="pr-2.5 py-2 min-w-[140px] text-right">1h</th>
-            <th className="pr-2.5 py-2 min-w-[140px] text-right">6h</th>
-            <th className="pr-2.5 py-2 min-w-[140px] text-right">24h</th>
-            <th className="py-2 min-w-[250px] text-right">Audit</th>
+            <th className="px-2.5 py-2 min-w-[70px] text-right">Market Cap</th>
+            <th className="px-2.5 py-2 min-w-[100px] text-right">Liquidity</th>
+            <th className="px-2.5 py-2 min-w-[70px] text-right">5m</th>
+            <th className="px-2.5 py-2 min-w-[70px] text-right">1h</th>
+            <th className="px-2.5 py-2 min-w-[70px] text-right">6h</th>
+            <th className="px-2.5 py-2 min-w-[70px] text-right">24h</th>
+            <th className="px-2.5 py-2 min-w-[360px] text-center">Audit</th>
           </tr>
         </thead>
         <tbody>
@@ -175,7 +175,7 @@ function Table({
 const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
   return (
     <tr className="group even:bg-[#121417] odd:bg-black hover:bg-[#0b1c22] text-gray-300 font-mono text-right text-xs divide-x divide-[#1b2a2f] shadow-[0_1px_0_0] shadow-[#1b2a2f]">
-      <td className="sticky left-0 px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] group-even:bg-[#121417] group-odd:bg-black group-hover:bg-[#0b1c22] min-w-[196px] text-left font-sans leading-5">
+      <td className="sticky left-0 z-10 bg-inherit px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] group-even:bg-[#121417] group-odd:bg-black group-hover:bg-[#0b1c22] min-w-[160px] text-left font-sans leading-5">
         <div className="flex flex-col gap-1">
           <div>
             {pair.token0Symbol}/{pair.token1Symbol}
@@ -212,16 +212,16 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
           </div> */}
         </div>
       </td>
-      <td className="w-full pr-2.5 py-1 truncate min-w-[110px] text-white">
+      <td className="w-full px-2.5 py-1 truncate min-w-[48px] text-white">
         <PairPrice pair={pair} />
       </td>
-      <td className="w-full pr-2.5 py-1 truncate min-w-[55px] text-white">
+      <td className="w-full px-2.5 py-1 truncate min-w-[55px] text-white">
         {formatTimeSince(pair.age)}
       </td>
-      <td className="w-full pr-2.5 py-3 truncate min-w-[120px]">
+      <td className="w-full px-2.5 py-3 truncate min-w-[100px]">
         {currencyFormatter.format(Number(pair.volume))}
       </td>
-      <td className="w-full pr-2.5 py-3 truncate min-w-[120px]">
+      <td className="w-full px-2.5 py-3 truncate min-w-[100px]">
         <div>
           {numberFormatter.format((pair.buys ?? 0) + (pair.sells ?? 0))}
         </div>
@@ -235,7 +235,7 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
           </span>
         </div>
       </td>
-      <td className="w-full pr-2.5 py-1 truncate min-w-[80px] text-white">
+      <td className="w-full px-2.5 py-1 truncate min-w-[70px] text-white">
         {currencyFormatter.format(
           Number(
             (() => {
@@ -260,22 +260,22 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
           )
         )}
       </td>
-      <td className="w-full pr-2.5 py-3 truncate min-w-[140px] text-white">
+      <td className="w-full px-2.5 py-3 truncate min-w-[100px] text-white">
         {currencyFormatter.format(Number(pair.liquidity))}
       </td>
-      <td className="w-full pr-2.5 py-1 truncate min-w-[80px] leading-[46px]">
+      <td className="w-full px-2.5 py-1 truncate min-w-[70px] leading-[46px]">
         {formatDiff(pair.diff5M)}
       </td>
-      <td className="w-full pr-2.5 py-1 truncate min-w-[80px] leading-[46px]">
+      <td className="w-full px-2.5 py-1 truncate min-w-[70px] leading-[46px]">
         {formatDiff(pair.diff1H)}
       </td>
-      <td className="w-full pr-2.5 py-1 truncate min-w-[80px] leading-[46px]">
+      <td className="w-full px-2.5 py-1 truncate min-w-[70px] leading-[46px]">
         {formatDiff(pair.diff6H)}
       </td>
-      <td className="w-full pr-2.5 py-1 truncate min-w-[80px] leading-[46px]">
+      <td className="w-full px-2.5 py-1 truncate min-w-[70px] leading-[46px]">
         {formatDiff(pair.diff24H)}
       </td>
-      <td className="w-full py-2.5 min-w-[250px]">
+      <td className="w-full px-2.5 py-2.5 min-w-[360px]">
         <AuditIndicators pair={pair} />
       </td>
     </tr>
@@ -328,17 +328,20 @@ function PairPrice({ pair }: { pair: ScannerResult }) {
 
 function AuditIndicators({ pair }: { pair: ScannerResult }) {
   return (
-    <div className="flex gap-1">
-      {!pair.contractVerified && <AuditIndicator label="Verified" />}
-      {!pair.isMintAuthDisabled && <AuditIndicator label="Mintable" />}
-      {!pair.isFreezeAuthDisabled && <AuditIndicator label="Freezable" />}
-      {pair.honeyPot && <AuditIndicator label="Honeypot" />}
-      {pair.dexPaid && <AuditIndicator label="DexPaid" />}
+    <div className="flex flex-wrap justify-end gap-2">
+      <AuditIndicator label="Verified" available={Boolean(pair.contractVerified)} />
+      <AuditIndicator label="Mintable" available={Boolean(!pair.isMintAuthDisabled)} />
+      <AuditIndicator label="Freezable" available={Boolean(!pair.isFreezeAuthDisabled)} />
+      <AuditIndicator label="Honeypot" available={Boolean(pair.honeyPot)} />
+      <AuditIndicator label="DexPaid" available={Boolean(pair.dexPaid)} />
     </div>
   );
 }
 
-function AuditIndicator({ label }: { label: string }) {
+function AuditIndicator({ label, available }: { label: string; available: boolean }) {
+  const circleFill = available ? '#104641' : '#1f2a30';
+  const pathFill = available ? '#26a69a' : '#6b7280';
+
   return (
     <div className="flex flex-col items-center">
       <div className="mb-2">
@@ -347,19 +350,19 @@ function AuditIndicator({ label }: { label: string }) {
           viewBox="0 0 16 16"
           className="size-4"
         >
-          <circle fill="#104641" cx="8" cy="8" r="8" />
+          <circle fill={circleFill} cx="8" cy="8" r="8" />
           <path
-            fill="#26a69a"
+            fill={pathFill}
             d="M8 15A7 7 0 118 1 7 7 0 018 15ZM8 16A8 8 0 108 0 8 8 0 008 16ZM10.604 6.146A.5.5 0 0110.604 6.854L7.604 9.854A.5.5 0 016.896 9.854L5.396 8.354A.5.5 0 116.104 7.646L7.25 8.793 9.896 6.146A.5.5 0 0110.604 6.146Z"
           />
         </svg>
       </div>
-      <div>{label}</div>
+      <div className={available ? undefined : 'text-gray-400'}>{label}</div>
     </div>
   );
 }
 
-const iconClassName = 'bg-[rgb(34_38_43)]';
+const iconClassName = 'fill-current text-gray-200 bg-[rgb(34_38_43)] rounded-full';
 function SocialLinks({ pair }: { pair: ScannerResult }) {
   return (
     <div className="flex items-center gap-2 text-[10px]">
@@ -368,7 +371,7 @@ function SocialLinks({ pair }: { pair: ScannerResult }) {
           <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 16 16"
-            className={`size-5 ${iconClassName}`}
+            className="size-4 fill-current text-gray-200"
           >
             <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0M8.287 5.906q-1.168.486-4.666 2.01-.567.225-.595.442c-.03.243.275.339.69.47l.175.055c.408.133.958.288 1.243.294q.39.01.868-.32 3.269-2.206 3.374-2.23c.05-.012.12-.026.166.016s.042.12.037.141c-.03.129-1.227 1.241-1.846 1.817-.193.18-.33.307-.358.336a8 8 0 0 1-.188.186c-.38.366-.664.64.015 1.088.327.216.589.393.85.571.284.194.568.387.936.629q.14.092.27.187c.331.236.63.448.997.414.214-.02.435-.22.547-.82.265-1.417.786-4.486.906-5.751a1.4 1.4 0 0 0-.013-.315.34.34 0 0 0-.114-.217.53.53 0 0 0-.31-.093c-.3.005-.763.166-2.984 1.09"></path>
           </svg>
@@ -376,7 +379,13 @@ function SocialLinks({ pair }: { pair: ScannerResult }) {
       )}
       {pair.discordLink && (
         <a href={pair.discordLink} target="_blank" rel="noopener noreferrer">
-          Discord
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 16 16"
+            className="size-5 fill-current text-gray-200"
+          >
+            <path d="M13.545 2.907a13.227 13.227 0 0 0-3.257-1.011.05.05 0 0 0-.052.025c-.141.25-.297.577-.406.833a12.19 12.19 0 0 0-3.658 0 8.258 8.258 0 0 0-.412-.833.051.051 0 0 0-.052-.025c-1.12.198-2.22.57-3.257 1.011a.041.041 0 0 0-.021.018C.356 6.024-.213 9.047.066 12.032a.07.07 0 0 0 .028.048 13.276 13.276 0 0 0 3.995 2.02.05.05 0 0 0 .056-.019c.308-.42.582-.863.818-1.329a.05.05 0 0 0-.01-.059 8.875 8.875 0 0 1-1.248-.595.05.05 0 0 1-.005-.083c.084-.063.168-.129.248-.195a.05.05 0 0 1 .051-.007c2.619 1.196 5.454 1.196 8.041 0a.05.05 0 0 1 .053.007c.08.066.164.132.248.195a.05.05 0 0 1-.004.083c-.4.234-.82.428-1.249.595a.05.05 0 0 0-.01.059c.236.466.51.909.819 1.329a.05.05 0 0 0 .056.019 13.235 13.235 0 0 0 3.995-2.02.05.05 0 0 0 .028-.048c.334-3.451-.559-6.449-2.366-9.107a.034.034 0 0 0-.02-.019Zm-8.198 7.307c-.789 0-1.438-.724-1.438-1.612 0-.889.637-1.613 1.438-1.613.807 0 1.45.73 1.438 1.613 0 .888-.637 1.612-1.438 1.612Zm5.316 0c-.788 0-1.438-.724-1.438-1.612 0-.889.637-1.613 1.438-1.613.807 0 1.451.73 1.438 1.613 0 .888-.631 1.612-1.438 1.612Z" />
+          </svg>
         </a>
       )}
       {pair.twitterLink && (
@@ -395,7 +404,7 @@ function SocialLinks({ pair }: { pair: ScannerResult }) {
           <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 16 16"
-            className={`size-3 ${iconClassName}`}
+            className={`size-4 ${iconClassName}`}
           >
             <path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855A8 8 0 0 0 5.145 4H7.5zM4.09 4a9.3 9.3 0 0 1 .64-1.539 7 7 0 0 1 .597-.933A7.03 7.03 0 0 0 2.255 4zm-.582 3.5c.03-.877.138-1.718.312-2.5H1.674a7 7 0 0 0-.656 2.5zM4.847 5a12.5 12.5 0 0 0-.338 2.5H7.5V5zM8.5 5v2.5h2.99a12.5 12.5 0 0 0-.337-2.5zM4.51 8.5a12.5 12.5 0 0 0 .337 2.5H7.5V8.5zm3.99 0V11h2.653c.187-.765.306-1.608.338-2.5zM5.145 12q.208.58.468 1.068c.552 1.035 1.218 1.65 1.887 1.855V12zm.182 2.472a7 7 0 0 1-.597-.933A9.3 9.3 0 0 1 4.09 12H2.255a7 7 0 0 0 3.072 2.472M3.82 11a13.7 13.7 0 0 1-.312-2.5h-2.49c.062.89.291 1.733.656 2.5zm6.853 3.472A7 7 0 0 0 13.745 12H11.91a9.3 9.3 0 0 1-.64 1.539 7 7 0 0 1-.597.933M8.5 12v2.923c.67-.204 1.335-.82 1.887-1.855q.26-.487.468-1.068zm3.68-1h2.146c.365-.767.594-1.61.656-2.5h-2.49a13.7 13.7 0 0 1-.312 2.5m2.802-3.5a7 7 0 0 0-.656-2.5H12.18c.174.782.282 1.623.312 2.5zM11.27 2.461c.247.464.462.98.64 1.539h1.835a7 7 0 0 0-3.072-2.472c.218.284.418.598.597.933M10.855 4a8 8 0 0 0-.468-1.068C9.835 1.897 9.17 1.282 8.5 1.077V4z"></path>
           </svg>
