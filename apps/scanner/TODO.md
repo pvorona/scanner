@@ -8,7 +8,7 @@
 ### Data Model & Columns
 
 - [x] Define `TokenData` structure per spec (ids, addresses, chain, exchange, price, volume, mcap, priceChangePcs, transactions, audit, tokenCreatedTimestamp, liquidity)
-- [x] Render essential columns: Name/Symbol (+ chain), Exchange, Price (USD), Market Cap, Volume (24h), Price Change (5m/1h/6h/24h), Age, Buys/Sells, Liquidity
+- [ ] Render essential columns: Name/Symbol (+ chain), Exchange, Price (USD), Market Cap, Volume (24h), Price Change (5m/1h/6h/24h), Age, Buys/Sells, Liquidity
 - [x] Render optional indicators: Audit flags (verified, mintable, etc.), Social links
 
 ### REST API Integration
@@ -23,10 +23,10 @@
 - [x] Subscribe to `scanner-filter` with filter params (e.g., rankBy, chain, isNotHP)
 - [x] For each token, subscribe to `pair-stats` (audit/migration)
 - [x] For each token, subscribe to `pair` (tick/price updates)
-- [ ] Handle `scanner-pairs` events
+- [x] Handle `scanner-pairs` events
 - [x] Handle `tick` events
 - [x] Handle `pair-stats` events
-- [x] Implement unsubscribe/cleanup on filter changes/unmount
+- [ ] Implement unsubscribe/cleanup on filter changes/unmount
 
 ### Real-time Update Logic
 
@@ -60,7 +60,7 @@
 - [x] Chain filter: ETH, SOL, BASE, BSC
 - [x] Minimum volume filter
 - [x] Maximum age filter
-- [x] Minimum market cap filter
+- [ ] Minimum market cap filter
 - [x] Exclude honeypots checkbox
 - [x] Maintain correct sorting as data updates
 
@@ -97,12 +97,7 @@
 - [x] Use API base `https://api-rs.dexcelerate.com`
 - [x] Use CORS browser extension during local development
 
-
-
-
-
-
-
 # Notes
+
 - The following params are removed from API Request
   if (["sortBy", "sortOrder", "a", "isPumpFun"].includes(key)) return;

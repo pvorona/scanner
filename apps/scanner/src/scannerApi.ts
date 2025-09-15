@@ -41,8 +41,35 @@ export const scannerApi = createApi({
         getNextPageParam: (lastPage, pages) => pages.length + 1,
         initialPageParam: 1,
       },
-      onQueryStarted(params, { updateCachedData }) {
-        const unsubscribeTick = ws.addEventListener('tick', (event) => {
+      onCacheEntryAdded: async (
+        params: GetScannerResultParams,
+        { cacheDataLoaded, cacheEntryRemoved, updateCachedData }
+      ) => {
+        const data = await cacheDataLoaded;
+
+        // TODO: Only subscribe to visible pairs
+
+        const unsubscribeScannerFilter = ws.subscribeScannerFilter(params);
+        const unsubscribePairs = data.data.pages
+          .flatMap((page) => page.pairs)
+          .map((pair) =>
+            ws.subscribePair({
+              pair: pair.pairAddress,
+              token: pair.token1Address,
+              chain: chainIdToName(pair.chainId),
+            })
+          );
+        const unsubscribePairStats = data.data.pages
+          .flatMap((page) => page.pairs)
+          .map((pair) =>
+            ws.subscribePairStats({
+              pair: pair.pairAddress,
+              token: pair.token1Address,
+              chain: chainIdToName(pair.chainId),
+            })
+          );
+
+        const removeTickListener = ws.addEventListener('tick', (event) => {
           const latestNonOutlierSwap = event.swaps.findLast(
             (swap) => !swap.isOutlier
           );
@@ -80,7 +107,7 @@ export const scannerApi = createApi({
           });
         });
 
-        const unsubscribePairStats = ws.addEventListener(
+        const removePairStatsListener = ws.addEventListener(
           'pair-stats',
           (event) => {
             updateCachedData((data) => {
@@ -116,7 +143,7 @@ export const scannerApi = createApi({
           }
         );
 
-        const unsubscribeScannerPairs = ws.addEventListener(
+        const removeScannerPairsListener = ws.addEventListener(
           'scanner-pairs',
           (event) => {
             if (!shallowEqual(params, event.filter)) {
@@ -133,48 +160,17 @@ export const scannerApi = createApi({
           }
         );
 
-        // TODO: Unsubscribe from all subscriptions
-        // unsubscribe();
-      },
-      onCacheEntryAdded: async (
-        params: GetScannerResultParams,
-        { cacheDataLoaded, cacheEntryRemoved }
-      ) => {
-        const data = await cacheDataLoaded;
-
-        // TODO: Only subscribe to pair once
-        // TODO: Only subscribe to visible pairs
-
-        const unsubscribeScannerFilter = ws.subscribeScannerFilter(params);
-        const unsubscribePairs = data.data.pages
-          .flatMap((page) => page.pairs)
-          .map((pair) =>
-            ws.subscribePair({
-              pair: pair.pairAddress,
-              token: pair.token1Address,
-              chain: chainIdToName(pair.chainId),
-            })
-          );
-        const unsubscribePairStats = data.data.pages
-          .flatMap((page) => page.pairs)
-          .map((pair) =>
-            ws.subscribePairStats({
-              pair: pair.pairAddress,
-              token: pair.token1Address,
-              chain: chainIdToName(pair.chainId),
-            })
-          );
-
         await cacheEntryRemoved;
 
         unsubscribeScannerFilter();
         unsubscribePairs.forEach((unsubscribe) => unsubscribe());
         unsubscribePairStats.forEach((unsubscribe) => unsubscribe());
+        removeTickListener();
+        removePairStatsListener();
+        removeScannerPairsListener();
       },
     }),
   }),
 });
 
-// Export hooks for usage in functional components, which are
-// auto-generated based on the defined endpoints
 export const { useGetScannerPairsInfiniteQuery } = scannerApi;
