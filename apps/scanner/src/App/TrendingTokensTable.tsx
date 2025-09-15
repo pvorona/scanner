@@ -222,17 +222,19 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
         {currencyFormatter.format(Number(pair.volume))}
       </td>
       <td className="w-full px-2.5 py-3 truncate min-w-[100px]">
-        <div>
-          {numberFormatter.format((pair.buys ?? 0) + (pair.sells ?? 0))}
-        </div>
-        <div>
-          <span className="text-green-500">
-            {numberFormatter.format(pair.buys ?? 0)}
-          </span>
-          <span className="mx-[2px]">/</span>
-          <span className="text-red-500">
-            {numberFormatter.format(pair.sells ?? 0)}
-          </span>
+        <div className="space-y-1">
+          <div>
+            {numberFormatter.format((pair.buys ?? 0) + (pair.sells ?? 0))}
+          </div>
+          <div>
+            <span className="text-green-500">
+              {numberFormatter.format(pair.buys ?? 0)}
+            </span>
+            <span className="mx-[2px]">/</span>
+            <span className="text-red-500">
+              {numberFormatter.format(pair.sells ?? 0)}
+            </span>
+          </div>
         </div>
       </td>
       <td className="w-full px-2.5 py-1 truncate min-w-[70px] text-white">
@@ -329,16 +331,31 @@ function PairPrice({ pair }: { pair: ScannerResult }) {
 function AuditIndicators({ pair }: { pair: ScannerResult }) {
   return (
     <div className="flex flex-wrap justify-end gap-2">
-      <AuditIndicator label="Verified" available={Boolean(pair.contractVerified)} />
-      <AuditIndicator label="Mintable" available={Boolean(!pair.isMintAuthDisabled)} />
-      <AuditIndicator label="Freezable" available={Boolean(!pair.isFreezeAuthDisabled)} />
+      <AuditIndicator
+        label="Verified"
+        available={Boolean(pair.contractVerified)}
+      />
+      <AuditIndicator
+        label="Mintable"
+        available={Boolean(!pair.isMintAuthDisabled)}
+      />
+      <AuditIndicator
+        label="Freezable"
+        available={Boolean(!pair.isFreezeAuthDisabled)}
+      />
       <AuditIndicator label="Honeypot" available={Boolean(pair.honeyPot)} />
       <AuditIndicator label="DexPaid" available={Boolean(pair.dexPaid)} />
     </div>
   );
 }
 
-function AuditIndicator({ label, available }: { label: string; available: boolean }) {
+function AuditIndicator({
+  label,
+  available,
+}: {
+  label: string;
+  available: boolean;
+}) {
   const circleFill = available ? '#104641' : '#1f2a30';
   const pathFill = available ? '#26a69a' : '#6b7280';
 
@@ -362,7 +379,8 @@ function AuditIndicator({ label, available }: { label: string; available: boolea
   );
 }
 
-const iconClassName = 'fill-current text-gray-200 bg-[rgb(34_38_43)] rounded-full';
+const iconClassName =
+  'fill-current text-gray-200 bg-[rgb(34_38_43)] rounded-full';
 function SocialLinks({ pair }: { pair: ScannerResult }) {
   return (
     <div className="flex items-center gap-2 text-[10px]">
