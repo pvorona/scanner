@@ -302,7 +302,9 @@ function formatDiff(diff: string) {
       ? 'text-[#ef5350]'
       : 'text-[#6b7280]';
 
-  return <span className={className}>{`${diff}%`}</span>;
+  const display = Math.abs(value) >= 1000 ? numberFormatter.format(value) : diff;
+
+  return <span className={className}>{`${display}%`}</span>;
 }
 
 function PairPrice({ pair }: { pair: ScannerResult }) {
