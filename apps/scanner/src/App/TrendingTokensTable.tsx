@@ -12,14 +12,16 @@ export function TrendingTokensTable() {
   const [chain, setChain] = useState<SupportedChainName | null>(null);
   const [excludeHoneypots, setExcludeHoneypots] = useState(false);
   const [minVolume, setMinVolume] = useState<number | null>(null);
+  const [maxAge, setMaxAge] = useState<number | null>(null);
   const params = useMemo(() => {
     return {
       ...TRENDING_TOKENS_FILTERS,
       chain,
       minVol24H: minVolume,
+      maxAge,
       isNotHP: excludeHoneypots,
     } satisfies GetScannerResultParams;
-  }, [chain, minVolume, excludeHoneypots]);
+  }, [chain, minVolume, maxAge, excludeHoneypots]);
   const query = useQuery({
     queryKey: ['trending-tokens', params],
     queryFn: () => getScanner(params),
@@ -42,11 +44,11 @@ export function TrendingTokensTable() {
     <>
       <ChainFilter chain={chain} onChainChange={setChain} />
       <MinVolumeFilter minVolume={minVolume} onMinVolumeChange={setMinVolume} />
+      <MaxAgeFilter maxAge={maxAge} onMaxAgeChange={setMaxAge} />
       <ExcludeHoneypotsFilter
         excludeHoneypots={excludeHoneypots}
         onExcludeHoneypotsChange={setExcludeHoneypots}
       />
-
       <table>
         <thead>
           <tr>
@@ -179,7 +181,7 @@ function ChainFilter({
   );
 }
 
-const ALL_VOLUME_VALUE = '';
+const ALL_VOLUMES_VALUE = '';
 function MinVolumeFilter({
   minVolume,
   onMinVolumeChange,
@@ -191,16 +193,16 @@ function MinVolumeFilter({
     <label>
       Min Volume
       <select
-        value={minVolume ?? ALL_VOLUME_VALUE}
+        value={minVolume ?? ALL_VOLUMES_VALUE}
         onChange={(event) =>
           onMinVolumeChange(
-            event.target.value === ALL_VOLUME_VALUE
+            event.target.value === ALL_VOLUMES_VALUE
               ? null
               : Number(event.target.value)
           )
         }
       >
-        <option value={ALL_VOLUME_VALUE}>All</option>
+        <option value={ALL_VOLUMES_VALUE}>All</option>
         <option value={1000}>$1k</option>
         <option value={5000}>$5k</option>
         <option value={10000}>$10k</option>
@@ -209,6 +211,40 @@ function MinVolumeFilter({
         <option value={250000}>$250k</option>
         <option value={500000}>$500k</option>
         <option value={1000000}>$1M</option>
+      </select>
+    </label>
+  );
+}
+
+const ALL_AGES_VALUE = '';
+function MaxAgeFilter({
+  maxAge,
+  onMaxAgeChange,
+}: {
+  maxAge: number | null;
+  onMaxAgeChange: (maxAge: number | null) => void;
+}) {
+  return (
+    <label>
+      Max Age
+      <select
+        value={maxAge ?? ALL_AGES_VALUE}
+        onChange={(event) =>
+          onMaxAgeChange(
+            event.target.value === ALL_AGES_VALUE
+              ? null
+              : Number(event.target.value)
+          )
+        }
+      >
+        <option value={ALL_AGES_VALUE}>All</option>
+        <option value={1 * 60 * 60}>1 hour</option>
+        <option value={3 * 60 * 60}>3 hours</option>
+        <option value={6 * 60 * 60}>6 hours</option>
+        <option value={12 * 60 * 60}>12 hours</option>
+        <option value={24 * 60 * 60}>24 hours</option>
+        <option value={3 * 24 * 60 * 60}>3 days</option>
+        <option value={7 * 24 * 60 * 60}>7 days</option>
       </select>
     </label>
   );
