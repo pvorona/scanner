@@ -10,55 +10,55 @@ export function ChainFilter({
   return (
     <div className="flex items-center gap-2">
       <span className="text-gray-300">Chain</span>
-      <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f]">
+      <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f] has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-500 has-[:focus-visible]:ring-offset-0">
         <input
           type="radio"
           name="chain"
-          className="accent-teal-500"
+          className="accent-teal-500 focus-visible:outline-none focus-visible:ring-0"
           checked={chain === null}
           onChange={() => onChainChange(null)}
         />
         <span className="normal-case tracking-normal text-xs">All</span>
       </label>
-      <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f]">
+      <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f] has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-500 has-[:focus-visible]:ring-offset-0">
         <input
           type="radio"
           name="chain"
           value="ETH"
-          className="accent-teal-500"
+          className="accent-teal-500 focus-visible:outline-none focus-visible:ring-0"
           checked={chain === 'ETH'}
           onChange={() => onChainChange('ETH')}
         />
         <span className="normal-case tracking-normal text-xs">ETH</span>
       </label>
-      <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f]">
+      <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f] has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-500 has-[:focus-visible]:ring-offset-0">
         <input
           type="radio"
           name="chain"
           value="SOL"
-          className="accent-teal-500"
+          className="accent-teal-500 focus-visible:outline-none focus-visible:ring-0"
           checked={chain === 'SOL'}
           onChange={() => onChainChange('SOL')}
         />
         <span className="normal-case tracking-normal text-xs">SOL</span>
       </label>
-      <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f]">
+      <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f] has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-500 has-[:focus-visible]:ring-offset-0">
         <input
           type="radio"
           name="chain"
           value="BASE"
-          className="accent-teal-500"
+          className="accent-teal-500 focus-visible:outline-none focus-visible:ring-0"
           checked={chain === 'BASE'}
           onChange={() => onChainChange('BASE')}
         />
         <span className="normal-case tracking-normal text-xs">BASE</span>
       </label>
-      <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f]">
+      <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f] has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-500 has-[:focus-visible]:ring-offset-0">
         <input
           type="radio"
           name="chain"
           value="BSC"
-          className="accent-teal-500"
+          className="accent-teal-500 focus-visible:outline-none focus-visible:ring-0"
           checked={chain === 'BSC'}
           onChange={() => onChainChange('BSC')}
         />
@@ -81,7 +81,7 @@ export function MinVolumeFilter({
       <span>Min Volume</span>
       <div className="relative">
         <select
-          className="appearance-none bg-black/40 text-gray-200 border border-[#1b2a2f] rounded px-2 pr-5 py-1 text-xs"
+          className="appearance-none bg-black/40 text-gray-200 border border-[#1b2a2f] rounded px-2 pr-5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-0 focus-visible:border-teal-500"
           value={minVolume ?? ALL_VOLUMES_VALUE}
           onChange={(event) =>
             onMinVolumeChange(
@@ -131,7 +131,7 @@ export function MaxAgeFilter({
       <span>Max Age</span>
       <div className="relative">
         <select
-          className="appearance-none bg-black/40 text-gray-200 border border-[#1b2a2f] rounded px-2 pr-5 py-1 text-xs"
+          className="appearance-none bg-black/40 text-gray-200 border border-[#1b2a2f] rounded px-2 pr-5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-0 focus-visible:border-teal-500"
           value={maxAge ?? ALL_AGES_VALUE}
           onChange={(event) =>
             onMaxAgeChange(
@@ -180,7 +180,7 @@ export function MinLiquidityFilter({
       <span>Min Liquidity</span>
       <div className="relative">
         <select
-          className="appearance-none bg-black/40 text-gray-200 border border-[#1b2a2f] rounded px-2 pr-5 py-1 text-xs"
+          className="appearance-none bg-black/40 text-gray-200 border border-[#1b2a2f] rounded px-2 pr-5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-0 focus-visible:border-teal-500"
           value={minLiquidity ?? ALL_LIQUIDITIES_VALUE}
           onChange={(event) =>
             onMinLiquidityChange(
@@ -226,10 +226,10 @@ export function ExcludeHoneypotsFilter({
 }) {
   return (
     <div className="flex items-center">
-      <label className="inline-flex items-center gap-2 text-gray-300 px-2 py-1 rounded bg-black/40 border border-[#1b2a2f]">
+      <label className="inline-flex items-center gap-2 text-gray-300 px-2 py-1 rounded bg-black/40 border border-[#1b2a2f] has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-500 has-[:focus-visible]:ring-offset-0">
         <input
           type="checkbox"
-          className="accent-teal-500"
+          className="accent-teal-500 focus-visible:outline-none focus-visible:ring-0"
           checked={excludeHoneypots}
           onChange={() => onExcludeHoneypotsChange(!excludeHoneypots)}
         />
