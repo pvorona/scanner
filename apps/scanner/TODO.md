@@ -96,3 +96,13 @@
 
 - [x] Use API base `https://api-rs.dexcelerate.com`
 - [x] Use CORS browser extension during local development
+
+
+
+
+
+
+
+# Notes
+- The following params are removed from API Request
+  if (["sortBy", "sortOrder", "a", "isPumpFun"].includes(key)) return;

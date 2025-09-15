@@ -1,24 +1,12 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
 import {
   chainIdToName,
   TRENDING_TOKENS_FILTERS,
   type GetScannerResultParams,
+  type ScannerApiResponse,
   type ScannerResult,
   type SupportedChainName,
 } from './types';
-import { getScanner } from './api';
-import {
-  createContext,
-  memo,
-  useContext,
-  useEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-  type Dispatch,
-} from 'react';
-import { WebSocketConnectionContext } from './WebSocketConnectionContext';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChainFilter,
   MinVolumeFilter,
@@ -29,6 +17,8 @@ import {
 import { animateOnce } from './animateOnce';
 import { formatTimeSince } from './formatTimeSince';
 import { useStateRef } from './useStateRef';
+import { useGetScannerPairsInfiniteQuery } from '../scannerApi';
+import { ws } from '../WebSocketConnection';
 
 const currencyFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -62,22 +52,9 @@ export function TrendingTokensTable() {
       isNotHP: excludeHoneypots,
     } satisfies GetScannerResultParams;
   }, [chain, minVolume, maxAge, minLiquidity, excludeHoneypots]);
-  const queryKey = ['trending-tokens', filter];
-  const query = useInfiniteQuery({
-    queryKey,
-    queryFn: ({ pageParam }) => getScanner({ ...filter, page: pageParam }),
-    retry: false,
-    initialPageParam: 1,
-    getNextPageParam: (lastPage, pages) => pages.length + 1,
-  });
-
-  const ws = useContext(WebSocketConnectionContext);
+  const query = useGetScannerPairsInfiniteQuery(filter);
 
   useEffect(() => {
-    if (!ws) {
-      return;
-    }
-
     ws.send({
       event: 'scanner-filter',
       data: filter,
@@ -89,13 +66,9 @@ export function TrendingTokensTable() {
         data: filter,
       });
     };
-  }, [ws, filter]);
+  }, [filter]);
 
   useEffect(() => {
-    if (!ws) {
-      return;
-    }
-
     if (!query.data) {
       return;
     }
@@ -143,7 +116,7 @@ export function TrendingTokensTable() {
         });
       }
     };
-  }, [query.data, ws, chain]);
+  }, [query.data, chain]);
 
   return (
     <>
@@ -173,9 +146,9 @@ export function TrendingTokensTable() {
         }
 
         return (
-          <TableWrapper
+          <Table
             // TODO: Preserve updated pairs from previous pages
-            pairs={query.data.pages.flatMap((page) => page.pairs)}
+            pages={query.data.pages}
             onScrolledToBottom={() => query.fetchNextPage()}
           />
         );
@@ -184,165 +157,11 @@ export function TrendingTokensTable() {
   );
 }
 
-type PairAddress = string;
-type PairsStore = {
-  byId: Record<PairAddress, ScannerResult>;
-  ids: PairAddress[];
-};
-type PairsStoreAction =
-  | {
-      type: 'update_pair';
-      payload: {
-        id: PairAddress;
-        patch: Partial<ScannerResult>;
-      };
-    }
-  | {
-      type: 'reset';
-      payload: PairsStore;
-    };
-
-const PairsStoreContext = createContext<PairsStore>({
-  ids: [],
-  byId: {},
-});
-
-const PairsStoreDispatchContext = createContext<Dispatch<PairsStoreAction>>(
-  () => {
-    throw new Error('Dispatch function not found');
-  }
-);
-
-function TableWrapper({
-  pairs,
-  onScrolledToBottom,
-}: {
-  pairs: readonly ScannerResult[];
-  onScrolledToBottom: () => void;
-}) {
-  const initialState = useMemo(() => {
-    const ids: PairAddress[] = [];
-    const byId: Record<PairAddress, ScannerResult> = {};
-
-    for (const pair of pairs) {
-      ids.push(pair.pairAddress);
-      byId[pair.pairAddress] = pair;
-    }
-
-    return { byId, ids } satisfies PairsStore;
-  }, [pairs]);
-
-  const [state, dispatch] = useReducer<PairsStore, [PairsStoreAction]>(
-    (state, action) => {
-      if (action.type === 'update_pair') {
-        return {
-          ...state,
-          byId: {
-            ...state.byId,
-            [action.payload.id]: {
-              ...state.byId[action.payload.id],
-              ...action.payload.patch,
-            },
-          },
-        };
-      }
-
-      if (action.type === 'reset') {
-        return action.payload;
-      }
-
-      throw new Error(`Unknown action type: ${action}`);
-    },
-    initialState
-  );
-
-  useEffect(() => {
-    dispatch({ type: 'reset', payload: initialState });
-  }, [initialState]);
-
-  const ws = useContext(WebSocketConnectionContext);
-
-  useEffect(() => {
-    if (!ws) {
-      return;
-    }
-
-    return ws.onMessage((message) => {
-      if (message.event === 'tick') {
-        const latestNonOutlierSwap = message.data.swaps.findLast(
-          (swap) => !swap.isOutlier
-        );
-
-        if (!latestNonOutlierSwap) {
-          return;
-        }
-
-        const pair = state.byId[message.data.pair.pair];
-
-        if (!pair) {
-          throw new Error(`Pair not found: ${message.data.pair.pair}`);
-        }
-
-        const totalSupply = parseFloat(pair.token1TotalSupplyFormatted);
-        const newPrice = parseFloat(latestNonOutlierSwap.priceToken1Usd);
-        const newMarketCap = totalSupply * newPrice;
-
-        dispatch({
-          type: 'update_pair',
-          payload: {
-            id: message.data.pair.pair,
-            patch: {
-              price: newPrice.toString(),
-              currentMcap: newMarketCap.toString(),
-            },
-          },
-        });
-
-        return;
-      }
-
-      if (message.event === 'pair-stats') {
-        dispatch({
-          type: 'update_pair',
-          payload: {
-            id: message.data.pair.pairAddress,
-            patch: {
-              isMintAuthDisabled: message.data.pair.mintAuthorityRenounced,
-              isFreezeAuthDisabled: message.data.pair.freezeAuthorityRenounced,
-              honeyPot: !message.data.pair.token1IsHoneypot,
-              contractVerified: message.data.pair.isVerified,
-              discordLink: message.data.pair.linkDiscord,
-              telegramLink: message.data.pair.linkTelegram,
-              twitterLink: message.data.pair.linkTwitter,
-              webLink: message.data.pair.linkWebsite,
-              dexPaid: message.data.pair.dexPaid,
-            },
-          },
-        });
-
-        return;
-      }
-
-      if (message.event === 'scanner-pairs') {
-        return;
-      }
-    });
-  }, [state.byId, ws]);
-
-  return (
-    <PairsStoreContext.Provider value={state}>
-      <PairsStoreDispatchContext.Provider value={dispatch}>
-        <Table ids={state.ids} onScrolledToBottom={onScrolledToBottom} />
-      </PairsStoreDispatchContext.Provider>
-    </PairsStoreContext.Provider>
-  );
-}
-
 function Table({
-  ids,
+  pages,
   onScrolledToBottom,
 }: {
-  ids: readonly PairAddress[];
+  pages: readonly ScannerApiResponse[];
   onScrolledToBottom: () => void;
 }) {
   const [bottomElement, setBottomElement] =
@@ -396,25 +215,19 @@ function Table({
           </tr>
         </thead>
         <tbody>
-          {ids.map((id) => (
-            <TableRowWrapper key={id} pairAddress={id} />
-          ))}
+          {pages.flatMap((page) =>
+            page.pairs.map((pair) => (
+              <TableRow
+                key={`${pair.chainId}-${pair.pairAddress}`}
+                pair={pair}
+              />
+            ))
+          )}
           <tr ref={setBottomElement} />
         </tbody>
       </table>
     </div>
   );
-}
-
-function TableRowWrapper({ pairAddress }: { pairAddress: PairAddress }) {
-  const context = useContext(PairsStoreContext);
-  const pair = context.byId[pairAddress];
-
-  if (!pair) {
-    throw new Error(`Pair not found: ${pairAddress}`);
-  }
-
-  return <TableRow pair={pair} />;
 }
 
 const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {

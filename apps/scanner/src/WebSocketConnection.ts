@@ -1,11 +1,10 @@
 import type {
   OutgoingWebSocketMessage,
   IncomingWebSocketMessage,
-} from './types';
+} from './App/types';
+import { WS_BASE_URL } from './constants';
 
-const WS_URL = 'wss://api-rs.dexcelerate.com/ws';
-
-export class WebSocketConnection {
+class WebSocketConnection {
   private ws: WebSocket;
   private isScheduledToClose = false;
   private queue: OutgoingWebSocketMessage[] = [];
@@ -14,7 +13,7 @@ export class WebSocketConnection {
   >();
 
   constructor() {
-    this.ws = new WebSocket(WS_URL);
+    this.ws = new WebSocket(WS_BASE_URL);
     this.ws.addEventListener('open', () => {
       if (this.isScheduledToClose) {
         this.ws.close();
@@ -70,3 +69,5 @@ export class WebSocketConnection {
     throw new Error('WebSocket is not open');
   }
 }
+
+export const ws = new WebSocketConnection();
