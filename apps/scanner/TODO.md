@@ -30,7 +30,7 @@
 - [ ] Remove pairs no longer present for the current page
 
 ### Market Cap Calculation
-- [X] Initial load priority: `currentMcap` > `initialMcap` > `pairMcapUsd` > `pairMcapUsdInitial` > 0 else 0
+- [x] Initial load priority: `currentMcap` > `initialMcap` > `pairMcapUsd` > `pairMcapUsdInitial` > 0 else 0
 - [ ] Alternative (once ticks flow): `parseFloat(token1TotalSupplyFormatted) * parseFloat(price)`
 
 ### Price Change Percentages
@@ -46,12 +46,12 @@
 - [ ] Capture social links and `dexPaid` if provided
 
 ### Filtering & Sorting
-- [ ] Chain filter: ETH, SOL, BASE, BSC
-- [ ] Minimum volume filter
-- [ ] Maximum age filter
-- [ ] Minimum market cap filter
-- [ ] Exclude honeypots checkbox
-- [ ] Maintain correct sorting as data updates
+- [x] Chain filter: ETH, SOL, BASE, BSC
+- [x] Minimum volume filter
+- [x] Maximum age filter
+- [x] Minimum market cap filter
+- [x] Exclude honeypots checkbox
+- [x] Maintain correct sorting as data updates
 
 ### UI/UX & States
 - [ ] Loading states

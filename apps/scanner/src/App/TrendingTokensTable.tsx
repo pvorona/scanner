@@ -7,6 +7,7 @@ import {
 } from './types';
 import { getScanner } from './api';
 import { useMemo, useState } from 'react';
+import { useWebSocketSubscription } from './useWebSocketSubscription';
 
 export function TrendingTokensTable() {
   const [chain, setChain] = useState<SupportedChainName | null>(null);
@@ -29,6 +30,8 @@ export function TrendingTokensTable() {
     queryFn: () => getScanner(params),
     retry: false,
   });
+
+  useWebSocketSubscription();
 
   if (query.isLoading) {
     return <div>Loading...</div>;
