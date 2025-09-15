@@ -55,17 +55,24 @@ export function TrendingTokensTable() {
 
   return (
     <>
-      <ChainFilter chain={chain} onChainChange={setChain} />
-      <MinVolumeFilter minVolume={minVolume} onMinVolumeChange={setMinVolume} />
-      <MaxAgeFilter maxAge={maxAge} onMaxAgeChange={setMaxAge} />
-      <MinLiquidityFilter
-        minLiquidity={minLiquidity}
-        onMinLiquidityChange={setMinLiquidity}
-      />
-      <ExcludeHoneypotsFilter
-        excludeHoneypots={excludeHoneypots}
-        onExcludeHoneypotsChange={setExcludeHoneypots}
-      />
+      <div className="sticky top-0 z-20 bg-[#0b1c22] border-b border-[#1b2a2f]">
+        <div className="flex flex-wrap items-center gap-4 px-2.5 py-2 text-[11px] uppercase tracking-wide text-gray-300">
+          <ChainFilter chain={chain} onChainChange={setChain} />
+          <MinVolumeFilter
+            minVolume={minVolume}
+            onMinVolumeChange={setMinVolume}
+          />
+          <MaxAgeFilter maxAge={maxAge} onMaxAgeChange={setMaxAge} />
+          <MinLiquidityFilter
+            minLiquidity={minLiquidity}
+            onMinLiquidityChange={setMinLiquidity}
+          />
+          <ExcludeHoneypotsFilter
+            excludeHoneypots={excludeHoneypots}
+            onExcludeHoneypotsChange={setExcludeHoneypots}
+          />
+        </div>
+      </div>
 
       {(() => {
         if (query.isLoading) {
