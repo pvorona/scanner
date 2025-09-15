@@ -1,16 +1,35 @@
 import type {
   OutgoingWebSocketMessage,
   IncomingWebSocketMessage,
+  ScannerPairsEventPayload,
+  PairStatsMsgData,
+  TickEventPayload,
+  GetScannerResultParams,
+  PairSubscriptionMessage,
+  PairStatsSubscriptionMessage,
 } from './App/types';
 import { WS_BASE_URL } from './constants';
+import once from 'lodash.once';
+
+type EventType = 'tick' | 'pair-stats' | 'scanner-pairs';
+
+type MessageByType<T extends EventType> = T extends 'tick'
+  ? TickEventPayload
+  : T extends 'pair-stats'
+  ? PairStatsMsgData
+  : T extends 'scanner-pairs'
+  ? ScannerPairsEventPayload
+  : never;
 
 class WebSocketConnection {
   private ws: WebSocket;
   private isScheduledToClose = false;
   private queue: OutgoingWebSocketMessage[] = [];
-  private messageListeners = new Set<
-    (message: IncomingWebSocketMessage) => void
-  >();
+  private eventTarget = new EventTarget();
+
+  private subscriberCountByScannerFilter = new Map<string, number>();
+  private subscriberCountByPair = new Map<string, number>();
+  private subscriberCountByPairStats = new Map<string, number>();
 
   constructor() {
     this.ws = new WebSocket(WS_BASE_URL);
@@ -31,17 +50,114 @@ class WebSocketConnection {
     this.ws.addEventListener('message', (event) => {
       const data = JSON.parse(event.data) as IncomingWebSocketMessage;
 
-      for (const listener of this.messageListeners) {
-        listener(data);
-      }
+      this.eventTarget.dispatchEvent(
+        new CustomEvent(data.event, { detail: data.data })
+      );
     });
   }
 
-  onMessage(listener: (message: IncomingWebSocketMessage) => void) {
-    this.messageListeners.add(listener);
+  subscribeScannerFilter(data: GetScannerResultParams) {
+    const key = JSON.stringify(data);
+
+    const unsubscribe = once(() => {
+      this.subscriberCountByScannerFilter.set(
+        key,
+        (this.subscriberCountByScannerFilter.get(key) ?? 0) - 1
+      );
+
+      if (this.subscriberCountByScannerFilter.get(key) === 0) {
+        this.subscriberCountByScannerFilter.delete(key);
+        this.send({ event: 'unsubscribe-scanner-filter', data });
+      }
+    });
+
+    if (this.subscriberCountByScannerFilter.has(key)) {
+      this.subscriberCountByScannerFilter.set(
+        key,
+        (this.subscriberCountByScannerFilter.get(key) ?? 0) + 1
+      );
+
+      return unsubscribe;
+    }
+
+    this.subscriberCountByScannerFilter.set(key, 1);
+    this.send({ event: 'scanner-filter', data });
+
+    return unsubscribe;
+  }
+
+  subscribePair(data: PairSubscriptionMessage['data']) {
+    const key = JSON.stringify(data);
+
+    const unsubscribe = once(() => {
+      this.subscriberCountByPair.set(
+        key,
+        (this.subscriberCountByPair.get(key) ?? 0) - 1
+      );
+
+      if (this.subscriberCountByPair.get(key) === 0) {
+        this.subscriberCountByPair.delete(key);
+        this.send({ event: 'unsubscribe-pair', data });
+      }
+    });
+
+    if (this.subscriberCountByPair.has(key)) {
+      this.subscriberCountByPair.set(
+        key,
+        (this.subscriberCountByPair.get(key) ?? 0) + 1
+      );
+
+      return unsubscribe;
+    }
+
+    this.subscriberCountByPair.set(key, 1);
+    this.send({ event: 'subscribe-pair', data });
+
+    return unsubscribe;
+  }
+
+  subscribePairStats(data: PairStatsSubscriptionMessage['data']) {
+    const key = JSON.stringify(data);
+
+    const unsubscribe = once(() => {
+      this.subscriberCountByPairStats.set(
+        key,
+        (this.subscriberCountByPairStats.get(key) ?? 0) - 1
+      );
+
+      if (this.subscriberCountByPairStats.get(key) === 0) {
+        this.subscriberCountByPairStats.delete(key);
+        this.send({ event: 'unsubscribe-pair-stats', data });
+      }
+    });
+
+    if (this.subscriberCountByPairStats.has(key)) {
+      this.subscriberCountByPairStats.set(
+        key,
+        (this.subscriberCountByPairStats.get(key) ?? 0) + 1
+      );
+
+      return unsubscribe;
+    }
+
+    this.subscriberCountByPairStats.set(key, 1);
+    this.send({ event: 'subscribe-pair-stats', data });
+
+    return unsubscribe;
+  }
+
+  addEventListener<T extends EventType>(
+    type: T,
+    listener: (message: MessageByType<T>) => void
+  ) {
+    function handler(event: Event) {
+      listener((event as CustomEvent<MessageByType<T>>).detail);
+    }
+
+    this.eventTarget.addEventListener(type, handler);
 
     return () => {
-      this.messageListeners.delete(listener);
+      this.eventTarget.removeEventListener(type, handler);
     };
   }
 

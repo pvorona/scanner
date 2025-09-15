@@ -19,8 +19,8 @@ export const scannerApi = createApi({
       GetScannerResultParams,
       number
     >({
-      query: ({ queryArg }) => {
-        const params = new URLSearchParams();
+      query: ({ queryArg, pageParam }) => {
+        const params = new URLSearchParams([['page', pageParam.toString()]]);
 
         for (const [key, value] of Object.entries(queryArg)) {
           if (value !== null && value !== undefined) {
@@ -42,128 +42,134 @@ export const scannerApi = createApi({
         initialPageParam: 1,
       },
       onQueryStarted(params, { updateCachedData }) {
-        ws.onMessage((message) => {
-          if (message.event === 'tick') {
-            const latestNonOutlierSwap = message.data.swaps.findLast(
-              (swap) => !swap.isOutlier
-            );
+        const unsubscribeTick = ws.addEventListener('tick', (event) => {
+          const latestNonOutlierSwap = event.swaps.findLast(
+            (swap) => !swap.isOutlier
+          );
 
-            if (!latestNonOutlierSwap) {
+          if (!latestNonOutlierSwap) {
+            return;
+          }
+
+          updateCachedData((data) => {
+            const pair = (() => {
+              for (const page of data.pages) {
+                for (const pair of page.pairs) {
+                  if (
+                    pair.pairAddress === event.pair.pair &&
+                    chainIdToName(pair.chainId) === event.pair.chain
+                  ) {
+                    return pair;
+                  }
+                }
+              }
+
+              return null;
+            })();
+
+            if (!pair) {
               return;
             }
 
-            updateCachedData((data) => {
-              const pair = (() => {
-                for (const page of data.pages) {
-                  for (const pair of page.pairs) {
-                    if (
-                      pair.pairAddress === message.data.pair.pair &&
-                      chainIdToName(pair.chainId) === message.data.pair.chain
-                    ) {
-                      return pair;
-                    }
-                  }
-                }
+            const totalSupply = parseFloat(pair.token1TotalSupplyFormatted);
+            const newPrice = parseFloat(latestNonOutlierSwap.priceToken1Usd);
+            const newMarketCap = totalSupply * newPrice;
 
-                return null;
-              })();
-
-              if (!pair) {
-                return;
-              }
-
-              const totalSupply = parseFloat(pair.token1TotalSupplyFormatted);
-              const newPrice = parseFloat(latestNonOutlierSwap.priceToken1Usd);
-              const newMarketCap = totalSupply * newPrice;
-
-              pair.price = newPrice.toString();
-              pair.currentMcap = newMarketCap.toString();
-
-              return;
-            });
-
-            return;
-          }
-
-          if (message.event === 'pair-stats') {
-            updateCachedData((data) => {
-              const pair = (() => {
-                for (const page of data.pages) {
-                  for (const pair of page.pairs) {
-                    if (
-                      pair.pairAddress === message.data.pair.pairAddress &&
-                      chainIdToName(pair.chainId) === message.data.pair.chain
-                    ) {
-                      return pair;
-                    }
-                  }
-                }
-
-                return null;
-              })();
-
-              if (!pair) {
-                return;
-              }
-
-              pair.isMintAuthDisabled =
-                message.data.pair.mintAuthorityRenounced;
-              pair.isFreezeAuthDisabled =
-                message.data.pair.freezeAuthorityRenounced;
-              pair.honeyPot = !message.data.pair.token1IsHoneypot;
-              pair.contractVerified = message.data.pair.isVerified;
-              pair.discordLink = message.data.pair.linkDiscord;
-              pair.telegramLink = message.data.pair.linkTelegram;
-              pair.twitterLink = message.data.pair.linkTwitter;
-              pair.webLink = message.data.pair.linkWebsite;
-              pair.dexPaid = message.data.pair.dexPaid;
-            });
-
-            return;
-          }
-
-          // TODO: Distinguish subscription for different pages
-          if (message.event === 'scanner-pairs') {
-            if (!shallowEqual(params, message.data.filter)) {
-              return;
-            }
-
-            updateCachedData((data) => {
-              if (!message.data.filter.page) {
-                return;
-              }
-
-              data.pages[message.data.filter.page].pairs =
-                message.data.results.pairs;
-            });
-
-            return;
-          }
+            pair.price = newPrice.toString();
+            pair.currentMcap = newMarketCap.toString();
+          });
         });
 
-        // TODO
+        const unsubscribePairStats = ws.addEventListener(
+          'pair-stats',
+          (event) => {
+            updateCachedData((data) => {
+              const pair = (() => {
+                for (const page of data.pages) {
+                  for (const pair of page.pairs) {
+                    if (
+                      pair.pairAddress === event.pair.pairAddress &&
+                      chainIdToName(pair.chainId) === event.pair.chain
+                    ) {
+                      return pair;
+                    }
+                  }
+                }
+
+                return null;
+              })();
+
+              if (!pair) {
+                return;
+              }
+
+              pair.isMintAuthDisabled = event.pair.mintAuthorityRenounced;
+              pair.isFreezeAuthDisabled = event.pair.freezeAuthorityRenounced;
+              pair.honeyPot = event.pair.token1IsHoneypot;
+              pair.contractVerified = event.pair.isVerified;
+              pair.discordLink = event.pair.linkDiscord;
+              pair.telegramLink = event.pair.linkTelegram;
+              pair.twitterLink = event.pair.linkTwitter;
+              pair.webLink = event.pair.linkWebsite;
+              pair.dexPaid = event.pair.dexPaid;
+            });
+          }
+        );
+
+        const unsubscribeScannerPairs = ws.addEventListener(
+          'scanner-pairs',
+          (event) => {
+            if (!shallowEqual(params, event.filter)) {
+              return;
+            }
+
+            updateCachedData((data) => {
+              if (!event.filter.page) {
+                return;
+              }
+
+              data.pages[event.filter.page].pairs = event.results.pairs;
+            });
+          }
+        );
+
+        // TODO: Unsubscribe from all subscriptions
         // unsubscribe();
       },
       onCacheEntryAdded: async (
         params: GetScannerResultParams,
-        { cacheDataLoaded, updateCachedData, cacheEntryRemoved }
+        { cacheDataLoaded, cacheEntryRemoved }
       ) => {
-        await cacheDataLoaded;
+        const data = await cacheDataLoaded;
 
         // TODO: Only subscribe to pair once
         // TODO: Only subscribe to visible pairs
 
-        ws.send({
-          event: 'scanner-filter',
-          data: params,
-        });
+        const unsubscribeScannerFilter = ws.subscribeScannerFilter(params);
+        const unsubscribePairs = data.data.pages
+          .flatMap((page) => page.pairs)
+          .map((pair) =>
+            ws.subscribePair({
+              pair: pair.pairAddress,
+              token: pair.token1Address,
+              chain: chainIdToName(pair.chainId),
+            })
+          );
+        const unsubscribePairStats = data.data.pages
+          .flatMap((page) => page.pairs)
+          .map((pair) =>
+            ws.subscribePairStats({
+              pair: pair.pairAddress,
+              token: pair.token1Address,
+              chain: chainIdToName(pair.chainId),
+            })
+          );
 
         await cacheEntryRemoved;
 
-        ws.send({
-          event: 'unsubscribe-scanner-filter',
-          data: params,
-        });
+        unsubscribeScannerFilter();
+        unsubscribePairs.forEach((unsubscribe) => unsubscribe());
+        unsubscribePairStats.forEach((unsubscribe) => unsubscribe());
       },
     }),
   }),

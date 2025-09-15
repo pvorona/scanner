@@ -18,7 +18,6 @@ import { animateOnce } from './animateOnce';
 import { formatTimeSince } from './formatTimeSince';
 import { useStateRef } from './useStateRef';
 import { useGetScannerPairsInfiniteQuery } from '../scannerApi';
-import { ws } from '../WebSocketConnection';
 
 const currencyFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -53,70 +52,6 @@ export function TrendingTokensTable() {
     } satisfies GetScannerResultParams;
   }, [chain, minVolume, maxAge, minLiquidity, excludeHoneypots]);
   const query = useGetScannerPairsInfiniteQuery(filter);
-
-  useEffect(() => {
-    ws.send({
-      event: 'scanner-filter',
-      data: filter,
-    });
-
-    return () => {
-      ws.send({
-        event: 'unsubscribe-scanner-filter',
-        data: filter,
-      });
-    };
-  }, [filter]);
-
-  useEffect(() => {
-    if (!query.data) {
-      return;
-    }
-
-    const pairs = query.data.pages.flatMap((page) => page.pairs);
-
-    for (const pair of pairs) {
-      ws.send({
-        event: 'subscribe-pair',
-        data: {
-          pair: pair.pairAddress,
-          token: pair.token1Address,
-          chain: chainIdToName(pair.chainId),
-        },
-      });
-
-      ws.send({
-        event: 'subscribe-pair-stats',
-        data: {
-          pair: pair.pairAddress,
-          token: pair.token1Address,
-          chain: chainIdToName(pair.chainId),
-        },
-      });
-    }
-
-    return () => {
-      for (const pair of pairs) {
-        ws.send({
-          event: 'unsubscribe-pair',
-          data: {
-            pair: pair.pairAddress,
-            token: pair.token1Address,
-            chain: chainIdToName(pair.chainId),
-          },
-        });
-
-        ws.send({
-          event: 'unsubscribe-pair-stats',
-          data: {
-            pair: pair.pairAddress,
-            token: pair.token1Address,
-            chain: chainIdToName(pair.chainId),
-          },
-        });
-      }
-    };
-  }, [query.data, chain]);
 
   return (
     <>
