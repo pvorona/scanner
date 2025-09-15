@@ -316,7 +316,7 @@ function Table({ ids }: { ids: readonly PairAddress[] }) {
           <th>Token Name/Symbol (with chain name)</th>
           <th>Exchange (router or virtualRouter)</th>
           <th>Price (USD)</th>
-          <th>Market Cap (see Market Cap Calculation section below)</th>
+          <th>Market Cap</th>
           <th>Volume (24h)</th>
           <th>Price Change (5m, 1h, 6h, 24h)</th>
           <th>Age</th>
@@ -416,8 +416,36 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
       <th>{pair.liquidity}</th>
       {/* TODO */}
       <th>Audit indicators (verified, mintable, etc.)</th>
-      {/* TODO */}
-      <th>Social links indicators</th>
+      <th>
+        <SocialLinks pair={pair} />
+      </th>
     </tr>
   );
 });
+
+function SocialLinks({ pair }: { pair: ScannerResult }) {
+  return (
+    <div className='flex gap-2'>
+      {pair.telegramLink && (
+        <a href={pair.telegramLink} target="_blank" rel="noopener noreferrer">
+          Telegram
+        </a>
+      )}
+      {pair.discordLink && (
+        <a href={pair.discordLink} target="_blank" rel="noopener noreferrer">
+          Discord
+        </a>
+      )}
+      {pair.twitterLink && (
+        <a href={pair.twitterLink} target="_blank" rel="noopener noreferrer">
+          Twitter
+        </a>
+      )}
+      {pair.webLink && (
+        <a href={pair.webLink} target="_blank" rel="noopener noreferrer">
+          Website
+        </a>
+      )}
+    </div>
+  );
+}
