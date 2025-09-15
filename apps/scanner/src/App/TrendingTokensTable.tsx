@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import {
   chainIdToName,
   TRENDING_TOKENS_FILTERS,
@@ -28,6 +28,7 @@ import {
 } from './Filters';
 import { animateOnce } from './animateOnce';
 import { formatTimeSince } from './formatTimeSince';
+import { useStateRef } from './useStateRef';
 
 const currencyFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -62,18 +63,18 @@ export function TrendingTokensTable() {
     } satisfies GetScannerResultParams;
   }, [chain, minVolume, maxAge, minLiquidity, excludeHoneypots]);
   const queryKey = ['trending-tokens', filter];
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey,
-    queryFn: () => getScanner(filter),
+    queryFn: ({ pageParam }) => getScanner({ ...filter, page: pageParam }),
     retry: false,
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, pages) => pages.length + 1,
   });
 
   const ws = useContext(WebSocketConnectionContext);
 
   useEffect(() => {
     if (!ws) {
-      console.log('WebSocket connection not found');
-
       return;
     }
 
@@ -92,18 +93,16 @@ export function TrendingTokensTable() {
 
   useEffect(() => {
     if (!ws) {
-      console.log('WebSocket connection not found');
-
       return;
     }
 
     if (!query.data) {
-      console.log('No data');
-
       return;
     }
 
-    for (const pair of query.data.pairs) {
+    const pairs = query.data.pages.flatMap((page) => page.pairs);
+
+    for (const pair of pairs) {
       ws.send({
         event: 'subscribe-pair',
         data: {
@@ -124,7 +123,7 @@ export function TrendingTokensTable() {
     }
 
     return () => {
-      for (const pair of query.data.pairs) {
+      for (const pair of pairs) {
         ws.send({
           event: 'unsubscribe-pair',
           data: {
@@ -145,8 +144,6 @@ export function TrendingTokensTable() {
       }
     };
   }, [query.data, ws, chain]);
-
-  console.log('TrendingTokensTable render');
 
   return (
     <>
@@ -175,7 +172,13 @@ export function TrendingTokensTable() {
           return <div>No data</div>;
         }
 
-        return <TableWrapper pairs={query.data.pairs} />;
+        return (
+          <TableWrapper
+            // TODO: Preserve updated pairs from previous pages
+            pairs={query.data.pages.flatMap((page) => page.pairs)}
+            onScrolledToBottom={() => query.fetchNextPage()}
+          />
+        );
       })()}
     </>
   );
@@ -186,13 +189,18 @@ type PairsStore = {
   byId: Record<PairAddress, ScannerResult>;
   ids: PairAddress[];
 };
-type PairsStoreAction = {
-  type: 'update_pair';
-  payload: {
-    id: PairAddress;
-    patch: Partial<ScannerResult>;
-  };
-};
+type PairsStoreAction =
+  | {
+      type: 'update_pair';
+      payload: {
+        id: PairAddress;
+        patch: Partial<ScannerResult>;
+      };
+    }
+  | {
+      type: 'reset';
+      payload: PairsStore;
+    };
 
 const PairsStoreContext = createContext<PairsStore>({
   ids: [],
@@ -205,7 +213,13 @@ const PairsStoreDispatchContext = createContext<Dispatch<PairsStoreAction>>(
   }
 );
 
-function TableWrapper({ pairs }: { pairs: readonly ScannerResult[] }) {
+function TableWrapper({
+  pairs,
+  onScrolledToBottom,
+}: {
+  pairs: readonly ScannerResult[];
+  onScrolledToBottom: () => void;
+}) {
   const initialState = useMemo(() => {
     const ids: PairAddress[] = [];
     const byId: Record<PairAddress, ScannerResult> = {};
@@ -233,10 +247,18 @@ function TableWrapper({ pairs }: { pairs: readonly ScannerResult[] }) {
         };
       }
 
-      throw new Error(`Unknown action type: ${action.type}`);
+      if (action.type === 'reset') {
+        return action.payload;
+      }
+
+      throw new Error(`Unknown action type: ${action}`);
     },
     initialState
   );
+
+  useEffect(() => {
+    dispatch({ type: 'reset', payload: initialState });
+  }, [initialState]);
 
   const ws = useContext(WebSocketConnectionContext);
 
@@ -247,8 +269,6 @@ function TableWrapper({ pairs }: { pairs: readonly ScannerResult[] }) {
 
     return ws.onMessage((message) => {
       if (message.event === 'tick') {
-        console.log('tick', message.data);
-
         const latestNonOutlierSwap = message.data.swaps.findLast(
           (swap) => !swap.isOutlier
         );
@@ -282,8 +302,6 @@ function TableWrapper({ pairs }: { pairs: readonly ScannerResult[] }) {
       }
 
       if (message.event === 'pair-stats') {
-        console.log('pair-stats', message.data);
-
         dispatch({
           type: 'update_pair',
           payload: {
@@ -306,8 +324,6 @@ function TableWrapper({ pairs }: { pairs: readonly ScannerResult[] }) {
       }
 
       if (message.event === 'scanner-pairs') {
-        console.log('scanner-pairs', message.data);
-
         return;
       }
     });
@@ -316,13 +332,46 @@ function TableWrapper({ pairs }: { pairs: readonly ScannerResult[] }) {
   return (
     <PairsStoreContext.Provider value={state}>
       <PairsStoreDispatchContext.Provider value={dispatch}>
-        <Table ids={state.ids} />
+        <Table ids={state.ids} onScrolledToBottom={onScrolledToBottom} />
       </PairsStoreDispatchContext.Provider>
     </PairsStoreContext.Provider>
   );
 }
 
-function Table({ ids }: { ids: readonly PairAddress[] }) {
+function Table({
+  ids,
+  onScrolledToBottom,
+}: {
+  ids: readonly PairAddress[];
+  onScrolledToBottom: () => void;
+}) {
+  const [bottomElement, setBottomElement] =
+    useState<HTMLTableRowElement | null>(null);
+  const onScrolledToBottomRef = useStateRef(onScrolledToBottom);
+
+  useEffect(() => {
+    if (!bottomElement) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            onScrolledToBottomRef.current();
+          }
+        }
+      },
+      { rootMargin: '800px' }
+    );
+
+    observer.observe(bottomElement);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [bottomElement, onScrolledToBottomRef]);
+
   return (
     <div className="w-full overflow-auto">
       <table className="table-fixed w-full border-separate border-spacing-0 text-xs">
@@ -350,6 +399,7 @@ function Table({ ids }: { ids: readonly PairAddress[] }) {
           {ids.map((id) => (
             <TableRowWrapper key={id} pairAddress={id} />
           ))}
+          <tr ref={setBottomElement} />
         </tbody>
       </table>
     </div>
@@ -371,15 +421,40 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
   return (
     <tr className="group even:bg-[#121417] odd:bg-black hover:bg-[#0b1c22] text-gray-300 font-mono text-right text-xs divide-x divide-[#1b2a2f] shadow-[0_1px_0_0] shadow-[#1b2a2f]">
       <td className="sticky left-0 px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] group-even:bg-[#121417] group-odd:bg-black group-hover:bg-[#0b1c22] min-w-[196px] text-left font-sans leading-5">
-        <div>
-          {pair.token0Symbol}/{pair.token1Symbol} ({chainIdToName(pair.chainId)}
-          )
-        </div>
-        <div className="mt-1">
-          <SocialLinks pair={pair} />
-        </div>
-        <div>
-          {pair.routerAddress} {pair.virtualRouterType}
+        <div className="flex flex-col gap-1">
+          <div>
+            {pair.token0Symbol}/{pair.token1Symbol}
+          </div>
+          <div>
+            {(() => {
+              const chainName = chainIdToName(pair.chainId);
+              const src = (() => {
+                if (chainName === 'ETH') return '/chains/eth.svg';
+                if (chainName === 'BSC') return '/chains/bsc.svg';
+                if (chainName === 'BASE') return '/chains/base.svg';
+                if (chainName === 'SOL') return '/chains/sol.svg';
+                throw new Error(`Unknown chain name: ${chainName}`);
+              })();
+
+              return (
+                <span className="inline-flex items-center gap-1 align-middle">
+                  <img
+                    src={src}
+                    alt={chainName}
+                    className="inline-block size-4"
+                  />
+                  <span>{chainName}</span>
+                </span>
+              );
+            })()}
+          </div>
+          <div>
+            <SocialLinks pair={pair} />
+          </div>
+          {/* TODO */}
+          {/* <div>
+            {pair.routerAddress} {pair.virtualRouterType}
+          </div> */}
         </div>
       </td>
       <td className="w-full pr-2.5 py-1 truncate min-w-[110px] text-white">
@@ -399,7 +474,7 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
           <span className="text-green-500">
             {numberFormatter.format(pair.buys ?? 0)}
           </span>
-          <span>/</span>
+          <span className="mx-[2px]">/</span>
           <span className="text-red-500">
             {numberFormatter.format(pair.sells ?? 0)}
           </span>
