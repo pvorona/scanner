@@ -1,19 +1,10 @@
 import {
   chainIdToName,
-  TRENDING_TOKENS_FILTERS,
   type GetScannerResultParams,
   type ScannerApiResponse,
   type ScannerResult,
-  type SupportedChainName,
 } from './types';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ChainFilter,
-  MinVolumeFilter,
-  MaxAgeFilter,
-  MinLiquidityFilter,
-  ExcludeHoneypotsFilter,
-} from './Filters';
+import { memo, useEffect, useRef, useState } from 'react';
 import { animateOnce } from './animateOnce';
 import { formatTimeSince } from './formatTimeSince';
 import { useStateRef } from './useStateRef';
@@ -35,45 +26,11 @@ const numberFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 });
 
-export function TrendingTokensTable() {
-  const [chain, setChain] = useState<SupportedChainName | null>(null);
-  const [excludeHoneypots, setExcludeHoneypots] = useState(false);
-  const [minVolume, setMinVolume] = useState<number | null>(null);
-  const [maxAge, setMaxAge] = useState<number | null>(null);
-  const [minLiquidity, setMinLiquidity] = useState<number | null>(null);
-  const filter = useMemo(() => {
-    return {
-      ...TRENDING_TOKENS_FILTERS,
-      chain,
-      minVol24H: minVolume,
-      maxAge,
-      minLiq: minLiquidity,
-      isNotHP: excludeHoneypots,
-    } satisfies GetScannerResultParams;
-  }, [chain, minVolume, maxAge, minLiquidity, excludeHoneypots]);
+export function TokensTable({ filter }: { filter: GetScannerResultParams }) {
   const query = useGetScannerPairsInfiniteQuery(filter);
 
   return (
     <>
-      <div className="sticky top-0 z-20 bg-[#0b1c22] border-b border-[#1b2a2f]">
-        <div className="flex flex-wrap items-center gap-4 px-2.5 py-2 text-[11px] uppercase tracking-wide text-gray-300">
-          <ChainFilter chain={chain} onChainChange={setChain} />
-          <MinVolumeFilter
-            minVolume={minVolume}
-            onMinVolumeChange={setMinVolume}
-          />
-          <MaxAgeFilter maxAge={maxAge} onMaxAgeChange={setMaxAge} />
-          <MinLiquidityFilter
-            minLiquidity={minLiquidity}
-            onMinLiquidityChange={setMinLiquidity}
-          />
-          <ExcludeHoneypotsFilter
-            excludeHoneypots={excludeHoneypots}
-            onExcludeHoneypotsChange={setExcludeHoneypots}
-          />
-        </div>
-      </div>
-
       {(() => {
         if (query.isLoading) {
           return <div>Loading...</div>;
@@ -89,7 +46,6 @@ export function TrendingTokensTable() {
 
         return (
           <Table
-            // TODO: Preserve updated pairs from previous pages
             pages={query.data.pages}
             onScrolledToBottom={() => query.fetchNextPage()}
           />
@@ -227,11 +183,11 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
             {numberFormatter.format((pair.buys ?? 0) + (pair.sells ?? 0))}
           </div>
           <div>
-            <span className="text-[#26a69a]">
+            <span className="text-green-500">
               {numberFormatter.format(pair.buys ?? 0)}
             </span>
-            <span className="mx-0.5">/</span>
-            <span className="text-[#ef5350]">
+            <span className="mx-[2px]">/</span>
+            <span className="text-red-500">
               {numberFormatter.format(pair.sells ?? 0)}
             </span>
           </div>
@@ -284,27 +240,12 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
   );
 });
 
-function formatDiff(diff: string) {
-  if (!diff) {
-    return '-';
+function formatDiff(diff: string): string {
+  if (diff) {
+    return `${diff}%`;
   }
 
-  const value = Number(diff);
-
-  if (!isFinite(value)) {
-    return '-';
-  }
-
-  const className =
-    value > 0
-      ? 'text-[#26a69a]'
-      : value < 0
-      ? 'text-[#ef5350]'
-      : 'text-[#6b7280]';
-
-  const display = Math.abs(value) >= 1000 ? numberFormatter.format(value) : diff;
-
-  return <span className={className}>{`${display}%`}</span>;
+  return '-';
 }
 
 function PairPrice({ pair }: { pair: ScannerResult }) {
