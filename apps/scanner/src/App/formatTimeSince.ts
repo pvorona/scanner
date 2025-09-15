@@ -12,6 +12,24 @@ export function formatTimeSince(dateTimeString: string): string {
   const secondsInMinute = 60;
   const secondsInHour = 60 * secondsInMinute;
   const secondsInDay = 24 * secondsInHour;
+  const secondsInWeek = 7 * secondsInDay;
+  const secondsInMonth = 30 * secondsInDay; // approximate
+  const secondsInYear = 365 * secondsInDay; // approximate
+
+  if (secondsElapsed >= secondsInYear) {
+    const years = Math.floor(secondsElapsed / secondsInYear);
+    return `${years}y`;
+  }
+
+  if (secondsElapsed >= secondsInMonth) {
+    const months = Math.floor(secondsElapsed / secondsInMonth);
+    return `${months}mo`;
+  }
+
+  if (secondsElapsed >= secondsInWeek) {
+    const weeks = Math.floor(secondsElapsed / secondsInWeek);
+    return `${weeks}w`;
+  }
 
   if (secondsElapsed >= secondsInDay) {
     const days = Math.floor(secondsElapsed / secondsInDay);
