@@ -31,7 +31,7 @@ export function TrendingTokensTable() {
     retry: false,
   });
 
-  useWebSocketSubscription();
+  useWebSocketSubscription(params);
 
   if (query.isLoading) {
     return <div>Loading...</div>;
