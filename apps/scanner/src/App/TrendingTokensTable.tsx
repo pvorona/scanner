@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   chainIdToName,
   TRENDING_TOKENS_FILTERS,
+  type GetScannerResultParams,
   type SupportedChainName,
 } from './types';
 import { getScanner } from './api';
@@ -9,12 +10,14 @@ import { useMemo, useState } from 'react';
 
 export function TrendingTokensTable() {
   const [chain, setChain] = useState<SupportedChainName | null>(null);
+  const [excludeHoneypots, setExcludeHoneypots] = useState(false);
   const params = useMemo(() => {
     return {
       ...TRENDING_TOKENS_FILTERS,
       chain,
-    };
-  }, [chain]);
+      isNotHP: excludeHoneypots,
+    } satisfies GetScannerResultParams;
+  }, [chain, excludeHoneypots]);
   const query = useQuery({
     queryKey: ['trending-tokens', params],
     queryFn: () => getScanner(params),
@@ -36,6 +39,10 @@ export function TrendingTokensTable() {
   return (
     <>
       <ChainFilter chain={chain} onChainChange={setChain} />
+      <ExcludeHoneypotsFilter
+        excludeHoneypots={excludeHoneypots}
+        onExcludeHoneypotsChange={setExcludeHoneypots}
+      />
 
       <table>
         <thead>
@@ -164,6 +171,27 @@ function ChainFilter({
           onChange={() => onChainChange('BSC')}
         />
         BSC
+      </label>
+    </div>
+  );
+}
+
+function ExcludeHoneypotsFilter({
+  excludeHoneypots,
+  onExcludeHoneypotsChange,
+}: {
+  excludeHoneypots: boolean;
+  onExcludeHoneypotsChange: (excludeHoneypots: boolean) => void;
+}) {
+  return (
+    <div>
+      <label>
+        <input
+          type="checkbox"
+          checked={excludeHoneypots}
+          onChange={() => onExcludeHoneypotsChange(!excludeHoneypots)}
+        />
+        Exclude Honeypots
       </label>
     </div>
   );
