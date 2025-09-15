@@ -70,11 +70,9 @@ export const scannerApi = createApi({
           );
 
         const removeTickListener = ws.addEventListener('tick', (event) => {
-          const latestNonOutlierSwap = event.swaps.findLast(
-            (swap) => !swap.isOutlier
-          );
+          const nonOutlierSwaps = event.swaps.filter((swap) => !swap.isOutlier);
 
-          if (!latestNonOutlierSwap) {
+          if (nonOutlierSwaps.length === 0) {
             return;
           }
 
@@ -98,11 +96,35 @@ export const scannerApi = createApi({
               return;
             }
 
-            const totalSupply = parseFloat(pair.token1TotalSupplyFormatted);
-            const newPrice = parseFloat(latestNonOutlierSwap.priceToken1Usd);
-            const newMarketCap = totalSupply * newPrice;
+            let volumeIncrease = 0;
+            let latestPrice = parseFloat(pair.price);
 
-            pair.price = newPrice.toString();
+            for (const swap of nonOutlierSwaps) {
+              const isSell = swap.tokenInAddress === pair.token1Address;
+              if (isSell) {
+                pair.sells = (pair.sells ?? 0) + 1;
+              } else {
+                pair.buys = (pair.buys ?? 0) + 1;
+              }
+
+              pair.txns = (pair.txns ?? 0) + 1;
+
+              const usd =
+                Number(swap.priceToken1Usd) * Number(swap.amountToken1);
+              if (!Number.isNaN(usd) && Number.isFinite(usd)) {
+                volumeIncrease += usd;
+              }
+
+              latestPrice = Number(swap.priceToken1Usd);
+            }
+
+            const existingVolume = Number(pair.volume ?? 0);
+            pair.volume = (existingVolume + volumeIncrease).toString();
+
+            const totalSupply = parseFloat(pair.token1TotalSupplyFormatted);
+            const newMarketCap = totalSupply * latestPrice;
+
+            pair.price = latestPrice.toString();
             pair.currentMcap = newMarketCap.toString();
           });
         });
