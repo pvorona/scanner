@@ -227,11 +227,11 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
             {numberFormatter.format((pair.buys ?? 0) + (pair.sells ?? 0))}
           </div>
           <div>
-            <span className="text-green-500">
+            <span className="text-[#26a69a]">
               {numberFormatter.format(pair.buys ?? 0)}
             </span>
-            <span className="mx-[2px]">/</span>
-            <span className="text-red-500">
+            <span className="mx-0.5">/</span>
+            <span className="text-[#ef5350]">
               {numberFormatter.format(pair.sells ?? 0)}
             </span>
           </div>
@@ -284,12 +284,25 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
   );
 });
 
-function formatDiff(diff: string): string {
-  if (diff) {
-    return `${diff}%`;
+function formatDiff(diff: string) {
+  if (!diff) {
+    return '-';
   }
 
-  return '-';
+  const value = Number(diff);
+
+  if (!isFinite(value)) {
+    return '-';
+  }
+
+  const className =
+    value > 0
+      ? 'text-[#26a69a]'
+      : value < 0
+      ? 'text-[#ef5350]'
+      : 'text-[#6b7280]';
+
+  return <span className={className}>{`${diff}%`}</span>;
 }
 
 function PairPrice({ pair }: { pair: ScannerResult }) {
