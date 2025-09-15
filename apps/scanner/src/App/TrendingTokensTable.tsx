@@ -13,15 +13,17 @@ export function TrendingTokensTable() {
   const [excludeHoneypots, setExcludeHoneypots] = useState(false);
   const [minVolume, setMinVolume] = useState<number | null>(null);
   const [maxAge, setMaxAge] = useState<number | null>(null);
+  const [minLiquidity, setMinLiquidity] = useState<number | null>(null);
   const params = useMemo(() => {
     return {
       ...TRENDING_TOKENS_FILTERS,
       chain,
       minVol24H: minVolume,
       maxAge,
+      minLiq: minLiquidity,
       isNotHP: excludeHoneypots,
     } satisfies GetScannerResultParams;
-  }, [chain, minVolume, maxAge, excludeHoneypots]);
+  }, [chain, minVolume, maxAge, minLiquidity, excludeHoneypots]);
   const query = useQuery({
     queryKey: ['trending-tokens', params],
     queryFn: () => getScanner(params),
@@ -45,6 +47,10 @@ export function TrendingTokensTable() {
       <ChainFilter chain={chain} onChainChange={setChain} />
       <MinVolumeFilter minVolume={minVolume} onMinVolumeChange={setMinVolume} />
       <MaxAgeFilter maxAge={maxAge} onMaxAgeChange={setMaxAge} />
+      <MinLiquidityFilter
+        minLiquidity={minLiquidity}
+        onMinLiquidityChange={setMinLiquidity}
+      />
       <ExcludeHoneypotsFilter
         excludeHoneypots={excludeHoneypots}
         onExcludeHoneypotsChange={setExcludeHoneypots}
@@ -245,6 +251,41 @@ function MaxAgeFilter({
         <option value={24 * 60 * 60}>24 hours</option>
         <option value={3 * 24 * 60 * 60}>3 days</option>
         <option value={7 * 24 * 60 * 60}>7 days</option>
+      </select>
+    </label>
+  );
+}
+
+const ALL_LIQUIDITIES_VALUE = '';
+function MinLiquidityFilter({
+  minLiquidity,
+  onMinLiquidityChange,
+}: {
+  minLiquidity: number | null;
+  onMinLiquidityChange: (minLiquidity: number | null) => void;
+}) {
+  return (
+    <label>
+      Min Liquidity
+      <select
+        value={minLiquidity ?? ALL_LIQUIDITIES_VALUE}
+        onChange={(event) =>
+          onMinLiquidityChange(
+            event.target.value === ALL_LIQUIDITIES_VALUE
+              ? null
+              : Number(event.target.value)
+          )
+        }
+      >
+        <option value={ALL_LIQUIDITIES_VALUE}>All</option>
+        <option value={1000}>$1k</option>
+        <option value={5000}>$5k</option>
+        <option value={10000}>$10k</option>
+        <option value={50000}>$50k</option>
+        <option value={100000}>$100k</option>
+        <option value={250000}>$250k</option>
+        <option value={500000}>$500k</option>
+        <option value={1000000}>$1M</option>
       </select>
     </label>
   );
