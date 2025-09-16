@@ -179,74 +179,74 @@ function Table({
       <table className="table-auto w-full border-separate border-spacing-0 text-xs">
         <thead className="sticky top-0 z-10 text-left text-[11px] uppercase tracking-wide text-gray-300">
           <tr className="bg-[#0b1c22]">
-            <th className="sticky left-0 z-20 bg-[#0b1c22] px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] min-w-[160px] text-white">
+            <th className="sticky left-0 z-20 bg-[#0b1c22] px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] w-[160px] text-white">
               Token
             </th>
-            <th className="px-2.5 py-2 min-w-[48px] text-right">Price</th>
+            <th className="px-2.5 py-2 w-[48px] text-right">Price</th>
             <SortableHeader
               label="Age"
               rankByKey="age"
-              className="px-2.5 py-2 min-w-[50px] text-right"
+              className="px-2.5 py-2 w-[50px] text-right"
               sort={sort}
               onSortChange={onSortChange}
             />
             <SortableHeader
               label="Volume"
               rankByKey="volume"
-              className="px-2.5 py-2 min-w-[100px] text-right"
+              className="px-2.5 py-2 w-[100px] text-right"
               sort={sort}
               onSortChange={onSortChange}
             />
             <SortableHeader
               label="Transactions"
               rankByKey="txns"
-              className="px-2.5 py-2 min-w-[100px] text-right"
+              className="px-2.5 py-2 w-[100px] text-right"
               sort={sort}
               onSortChange={onSortChange}
             />
             <SortableHeader
               label="Market Cap"
               rankByKey="mcap"
-              className="px-2.5 py-2 min-w-[70px] text-right"
+              className="px-2.5 py-2 w-[70px] text-right"
               sort={sort}
               onSortChange={onSortChange}
             />
             <SortableHeader
               label="Liquidity"
               rankByKey="liquidity"
-              className="px-2.5 py-2 min-w-[100px] text-right"
+              className="px-2.5 py-2 w-[100px] text-right"
               sort={sort}
               onSortChange={onSortChange}
             />
             <SortableHeader
               label="5m"
               rankByKey="price5M"
-              className="px-2.5 py-2 min-w-[70px] text-right"
+              className="px-2.5 py-2 w-[70px] text-right"
               sort={sort}
               onSortChange={onSortChange}
             />
             <SortableHeader
               label="1h"
               rankByKey="price1H"
-              className="px-2.5 py-2 min-w-[70px] text-right"
+              className="px-2.5 py-2 w-[70px] text-right"
               sort={sort}
               onSortChange={onSortChange}
             />
             <SortableHeader
               label="6h"
               rankByKey="price6H"
-              className="px-2.5 py-2 min-w-[70px] text-right"
+              className="px-2.5 py-2 w-[70px] text-right"
               sort={sort}
               onSortChange={onSortChange}
             />
             <SortableHeader
               label="24h"
               rankByKey="price24H"
-              className="px-2.5 py-2 min-w-[70px] text-right"
+              className="px-2.5 py-2 w-[70px] text-right"
               sort={sort}
               onSortChange={onSortChange}
             />
-            <th className="px-2.5 py-2 min-w-[360px] text-center">Audit</th>
+            <th className="px-2.5 py-2 w-[360px] text-center">Audit</th>
           </tr>
         </thead>
         <tbody>
@@ -268,7 +268,7 @@ function Table({
 const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
   return (
     <tr className="group even:bg-[#121417] odd:bg-black hover:bg-[#0b1c22] text-gray-300 font-mono text-right text-xs divide-x divide-[#1b2a2f] shadow-[0_1px_0_0] shadow-[#1b2a2f]">
-      <td className="sticky left-0 z-10 bg-inherit px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] group-even:bg-[#121417] group-odd:bg-black group-hover:bg-[#0b1c22] min-w-[160px] text-left font-sans leading-5">
+      <td className="sticky left-0 z-10 bg-inherit px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] group-even:bg-[#121417] group-odd:bg-black group-hover:bg-[#0b1c22] w-[160px] text-left font-sans leading-5">
         <div className="flex flex-col gap-1">
           <div>
             {pair.token0Symbol}/{pair.token1Symbol}
@@ -305,16 +305,16 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
           </div> */}
         </div>
       </td>
-      <td className="w-full px-2.5 py-1 truncate min-w-[48px] text-white">
+      <td className="w-full px-2.5 py-1 truncate w-[48px] text-white">
         <PairPrice pair={pair} />
       </td>
-      <td className="w-full px-2.5 py-1 truncate min-w-[55px] text-white">
+      <td className="w-full px-2.5 py-1 truncate w-[55px] text-white">
         {formatTimeSince(pair.age)}
       </td>
-      <td className="w-full px-2.5 py-3 truncate min-w-[100px]">
+      <td className="w-full px-2.5 py-3 truncate w-[100px]">
         {currencyFormatter.format(Number(pair.volume))}
       </td>
-      <td className="w-full px-2.5 py-3 truncate min-w-[100px]">
+      <td className="w-full px-2.5 py-3 truncate w-[100px]">
         <div className="space-y-1">
           <div>
             {numberFormatter.format((pair.buys ?? 0) + (pair.sells ?? 0))}
@@ -330,7 +330,7 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
           </div>
         </div>
       </td>
-      <td className="w-full px-2.5 py-1 truncate min-w-[70px] text-white">
+      <td className="w-full px-2.5 py-1 truncate w-[70px] text-white">
         {currencyFormatter.format(
           Number(
             (() => {
@@ -355,22 +355,22 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
           )
         )}
       </td>
-      <td className="w-full px-2.5 py-3 truncate min-w-[100px] text-white">
+      <td className="w-full px-2.5 py-3 truncate w-[100px] text-white">
         {currencyFormatter.format(Number(pair.liquidity))}
       </td>
-      <td className="w-full px-2.5 py-1 truncate min-w-[70px] leading-[46px]">
+      <td className="w-full px-2.5 py-1 truncate w-[70px] leading-[46px]">
         {formatDiff(pair.diff5M)}
       </td>
-      <td className="w-full px-2.5 py-1 truncate min-w-[70px] leading-[46px]">
+      <td className="w-full px-2.5 py-1 truncate w-[70px] leading-[46px]">
         {formatDiff(pair.diff1H)}
       </td>
-      <td className="w-full px-2.5 py-1 truncate min-w-[70px] leading-[46px]">
+      <td className="w-full px-2.5 py-1 truncate w-[70px] leading-[46px]">
         {formatDiff(pair.diff6H)}
       </td>
-      <td className="w-full px-2.5 py-1 truncate min-w-[70px] leading-[46px]">
+      <td className="w-full px-2.5 py-1 truncate w-[70px] leading-[46px]">
         {formatDiff(pair.diff24H)}
       </td>
-      <td className="w-full px-2.5 py-2.5 min-w-[360px]">
+      <td className="w-full px-2.5 py-2.5 w-[360px]">
         <AuditIndicators pair={pair} />
       </td>
     </tr>
@@ -423,7 +423,7 @@ function PairPrice({ pair }: { pair: ScannerResult }) {
 
 function AuditIndicators({ pair }: { pair: ScannerResult }) {
   return (
-    <div className="flex flex-wrap justify-end gap-2">
+    <div className="flex flex-wrap justify-center gap-2">
       <AuditIndicator
         label="Verified"
         available={Boolean(pair.contractVerified)}
