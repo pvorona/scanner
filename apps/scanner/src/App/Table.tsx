@@ -22,28 +22,32 @@ import { useGetScannerPairsInfiniteQuery } from '../scannerApi';
 import { TableVirtuoso } from 'react-virtuoso';
 import { SortDirectionIcon } from './SortDirectionIcon';
 import { useStateRef } from './useStateRef';
+import { Skeleton } from './Skeleton';
 
 function SortableHeader({
   label,
-  rankByKey,
   className,
+  onSortChange,
   justify = 'end',
   sort,
-  onSortChange,
 }: {
   label: string;
-  rankByKey: SerdeRankBy;
   className: string;
   justify?: 'start' | 'end' | 'center';
-  sort: { rankBy: SerdeRankBy; orderBy: OrderBy };
-  onSortChange: (sort: { rankBy: SerdeRankBy; orderBy: OrderBy }) => void;
+  sort: null | OrderBy;
+  onSortChange: (order: OrderBy) => void;
 }) {
-  const isActive = sort.rankBy === rankByKey;
-  const nextOrder: OrderBy = isActive
-    ? sort.orderBy === 'asc'
-      ? 'desc'
-      : 'asc'
-    : 'desc';
+  const nextOrder: OrderBy = (() => {
+    if (sort === null) {
+      return 'desc';
+    }
+
+    if (sort === 'asc') {
+      return 'desc';
+    }
+
+    return 'asc';
+  })();
 
   const justifyClass =
     justify === 'start'
@@ -55,26 +59,98 @@ function SortableHeader({
   return (
     <th
       className={`${className} cursor-pointer`}
-      onClick={() => onSortChange({ rankBy: rankByKey, orderBy: nextOrder })}
+      onClick={() => onSortChange(nextOrder)}
       aria-sort={
-        isActive
-          ? sort.orderBy === 'asc'
-            ? 'ascending'
-            : 'descending'
-          : 'none'
+        sort === null ? 'none' : sort === 'asc' ? 'ascending' : 'descending'
       }
     >
       <span className={`inline-flex w-full ${justifyClass}`}>
         <span
           className={`inline-flex items-center gap-1 select-none ${
-            isActive ? 'text-white' : ''
+            sort !== null ? 'text-white' : ''
           }`}
         >
           <span>{label}</span>
-          <SortDirectionIcon active={isActive} orderBy={sort.orderBy} />
+          {sort !== null && <SortDirectionIcon orderBy={sort} />}
         </span>
       </span>
     </th>
+  );
+}
+
+function TableHeader({
+  sort,
+  onSortChange,
+}: {
+  sort: { rankBy: SerdeRankBy; orderBy: OrderBy };
+  onSortChange: (sort: { rankBy: SerdeRankBy; orderBy: OrderBy }) => void;
+}) {
+  return (
+    <tr className="bg-[#0b1c22] text-left text-[11px] uppercase tracking-wide text-gray-300">
+      <th className="px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] w-[18%] text-white">
+        Token
+      </th>
+      <th className="px-2.5 py-2 w-[100px] text-right">Price</th>
+      <SortableHeader
+        label="Age"
+        className="px-2.5 py-2 w-[65px] text-right"
+        sort={sort.rankBy === 'age' ? sort.orderBy : null}
+        onSortChange={(orderBy) => onSortChange({ rankBy: 'age', orderBy })}
+      />
+      <SortableHeader
+        label="Volume"
+        className="px-2.5 py-2 w-[100px] text-right"
+        sort={sort.rankBy === 'volume' ? sort.orderBy : null}
+        onSortChange={(orderBy) => onSortChange({ rankBy: 'volume', orderBy })}
+      />
+      <SortableHeader
+        label="Transactions"
+        className="px-2.5 py-2 w-[130px] text-right"
+        sort={sort.rankBy === 'txns' ? sort.orderBy : null}
+        onSortChange={(orderBy) => onSortChange({ rankBy: 'txns', orderBy })}
+      />
+      <SortableHeader
+        label="Cap"
+        className="px-2.5 py-2 w-[90px] text-right"
+        sort={sort.rankBy === 'mcap' ? sort.orderBy : null}
+        onSortChange={(orderBy) => onSortChange({ rankBy: 'mcap', orderBy })}
+      />
+      <SortableHeader
+        label="Liquidity"
+        className="px-2.5 py-2 w-[90px] text-right"
+        sort={sort.rankBy === 'liquidity' ? sort.orderBy : null}
+        onSortChange={(orderBy) =>
+          onSortChange({ rankBy: 'liquidity', orderBy })
+        }
+      />
+      <SortableHeader
+        label="5m"
+        className="px-2.5 py-2 w-[80px] text-right"
+        sort={sort.rankBy === 'price5M' ? sort.orderBy : null}
+        onSortChange={(orderBy) => onSortChange({ rankBy: 'price5M', orderBy })}
+      />
+      <SortableHeader
+        label="1h"
+        className="px-2.5 py-2 w-[80px] text-right"
+        sort={sort.rankBy === 'price1H' ? sort.orderBy : null}
+        onSortChange={(orderBy) => onSortChange({ rankBy: 'price1H', orderBy })}
+      />
+      <SortableHeader
+        label="6h"
+        className="px-2.5 py-2 w-[80px] text-right"
+        sort={sort.rankBy === 'price6H' ? sort.orderBy : null}
+        onSortChange={(orderBy) => onSortChange({ rankBy: 'price6H', orderBy })}
+      />
+      <SortableHeader
+        label="24h"
+        className="px-2.5 py-2 w-[80px] text-right"
+        sort={sort.rankBy === 'price24H' ? sort.orderBy : null}
+        onSortChange={(orderBy) =>
+          onSortChange({ rankBy: 'price24H', orderBy })
+        }
+      />
+      <th className="px-2.5 py-2 w-auto text-center">Audit</th>
+    </tr>
   );
 }
 
@@ -102,6 +178,27 @@ const diffCompactFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
 });
 
+// Shared classes for table layout
+const rowClass =
+  'group even:bg-[#121417] odd:bg-black hover:bg-[#0b1c22] text-gray-300 font-mono text-right text-xs divide-x divide-[#1b2a2f] shadow-[0_1px_0_0] shadow-[#1b2a2f] h-[46px] align-middle';
+const skeletonRowClass =
+  'even:bg-[#121417] odd:bg-black text-gray-300 font-mono text-right text-xs divide-x divide-[#1b2a2f] shadow-[0_1px_0_0] shadow-[#1b2a2f] h-[54px] align-middle';
+const tdClass = {
+  token:
+    'px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] w-[18%] overflow-hidden text-left font-sans',
+  price: 'px-2.5 py-1 truncate w-[100px] text-white align-middle',
+  age: 'px-2.5 py-1 truncate w-[65px] text-white align-middle',
+  volume: 'px-2.5 py-1 truncate w-[100px] align-middle',
+  txns: 'px-2.5 py-1 truncate w-[130px] align-middle',
+  cap: 'px-2.5 py-1 truncate w-[90px] text-white align-middle',
+  liq: 'px-2.5 py-1 truncate w-[90px] text-white align-middle',
+  m5: 'px-2.5 py-1 truncate w-[80px] leading-[46px] align-middle',
+  h1: 'px-2.5 py-1 truncate w-[80px] leading-[46px] align-middle',
+  h6: 'px-2.5 py-1 truncate w-[80px] leading-[46px] align-middle',
+  h24: 'px-2.5 py-1 truncate w-[80px] leading-[46px] align-middle',
+  audit: 'px-2.5 py-1 w-auto align-middle',
+} as const;
+
 export function TokensTable({
   filter,
   sort,
@@ -125,7 +222,7 @@ export function TokensTable({
     <>
       {(() => {
         if (query.isLoading) {
-          return <div>Loading...</div>;
+          return <TableSkeleton sort={sort} onSortChange={onSortChange} />;
         }
 
         if (query.isError) {
@@ -155,13 +252,7 @@ const TableRowWrapper = memo(
     React.ComponentProps<'tr'> & { item?: unknown; context?: unknown }
   >(function Row({ children, item: _item, context: _context, ...rest }, ref) {
     return (
-      <tr
-        ref={ref}
-        {...rest}
-        className={
-          'group even:bg-[#121417] odd:bg-black hover:bg-[#0b1c22] text-gray-300 font-mono text-right text-xs divide-x divide-[#1b2a2f] shadow-[0_1px_0_0] shadow-[#1b2a2f] h-[46px] align-middle'
-        }
-      >
+      <tr ref={ref} {...rest} className={rowClass}>
         {children}
       </tr>
     );
@@ -215,80 +306,9 @@ function Table({
     <div className="w-full overflow-x-auto h-full">
       <TableVirtuoso
         data={data}
-        fixedHeaderContent={() => {
-          return (
-            <tr className="bg-[#0b1c22] text-left text-[11px] uppercase tracking-wide text-gray-300">
-              <th className="px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] w-[18%] text-white">
-                Token
-              </th>
-              <th className="px-2.5 py-2 w-[100px] text-right">Price</th>
-              <SortableHeader
-                label="Age"
-                rankByKey="age"
-                className="px-2.5 py-2 w-[65px] text-right"
-                sort={sort}
-                onSortChange={onSortChange}
-              />
-              <SortableHeader
-                label="Volume"
-                rankByKey="volume"
-                className="px-2.5 py-2 w-[100px] text-right"
-                sort={sort}
-                onSortChange={onSortChange}
-              />
-              <SortableHeader
-                label="Transactions"
-                rankByKey="txns"
-                className="px-2.5 py-2 w-[130px] text-right"
-                sort={sort}
-                onSortChange={onSortChange}
-              />
-              <SortableHeader
-                label="Cap"
-                rankByKey="mcap"
-                className="px-2.5 py-2 w-[90px] text-right"
-                sort={sort}
-                onSortChange={onSortChange}
-              />
-              <SortableHeader
-                label="Liquidity"
-                rankByKey="liquidity"
-                className="px-2.5 py-2 w-[90px] text-right"
-                sort={sort}
-                onSortChange={onSortChange}
-              />
-              <SortableHeader
-                label="5m"
-                rankByKey="price5M"
-                className="px-2.5 py-2 w-[80px] text-right"
-                sort={sort}
-                onSortChange={onSortChange}
-              />
-              <SortableHeader
-                label="1h"
-                rankByKey="price1H"
-                className="px-2.5 py-2 w-[80px] text-right"
-                sort={sort}
-                onSortChange={onSortChange}
-              />
-              <SortableHeader
-                label="6h"
-                rankByKey="price6H"
-                className="px-2.5 py-2 w-[80px] text-right"
-                sort={sort}
-                onSortChange={onSortChange}
-              />
-              <SortableHeader
-                label="24h"
-                rankByKey="price24H"
-                className="px-2.5 py-2 w-[80px] text-right"
-                sort={sort}
-                onSortChange={onSortChange}
-              />
-              <th className="px-2.5 py-2 w-auto text-center">Audit</th>
-            </tr>
-          );
-        }}
+        fixedHeaderContent={() => (
+          <TableHeader sort={sort} onSortChange={onSortChange} />
+        )}
         itemContent={(index, item) => {
           if (item.type === 'pair') {
             return <TableRowContent pair={item.pair} />;
@@ -305,6 +325,84 @@ function Table({
           Table: TableWrapper,
         }}
       />
+    </div>
+  );
+}
+
+function TableSkeleton({
+  sort,
+  onSortChange,
+}: {
+  sort: { rankBy: SerdeRankBy; orderBy: OrderBy };
+  onSortChange: (sort: { rankBy: SerdeRankBy; orderBy: OrderBy }) => void;
+}) {
+  return (
+    <div className="w-full overflow-x-auto h-full">
+      <table className="w-full table-fixed">
+        <thead>
+          <TableHeader sort={sort} onSortChange={onSortChange} />
+        </thead>
+        <tbody>
+          {Array.from({ length: 30 }).map((_, rowIndex) => (
+            <tr key={rowIndex} className={skeletonRowClass}>
+              {/* Token */}
+              <td className={tdClass.token}>
+                <Skeleton className="h-3.5 w-24 rounded bg-[rgb(34_38_43)]" />
+              </td>
+              {/* Price */}
+              <td className={tdClass.price}>
+                <Skeleton className="h-3.5 w-14 rounded bg-[rgb(34_38_43)]" />
+              </td>
+              {/* Age */}
+              <td className={tdClass.age}>
+                <Skeleton className="h-3.5 w-10 rounded bg-[rgb(34_38_43)]" />
+              </td>
+              {/* Volume */}
+              <td className={tdClass.volume}>
+                <Skeleton className="h-3.5 w-16 rounded bg-[rgb(34_38_43)]" />
+              </td>
+              {/* Transactions */}
+              <td className={tdClass.txns}>
+                <Skeleton className="h-3.5 w-20 rounded bg-[rgb(34_38_43)]" />
+              </td>
+              {/* Cap */}
+              <td className={tdClass.cap}>
+                <Skeleton className="h-3.5 w-16 rounded bg-[rgb(34_38_43)]" />
+              </td>
+              {/* Liquidity */}
+              <td className={tdClass.liq}>
+                <Skeleton className="h-3.5 w-16 rounded bg-[rgb(34_38_43)]" />
+              </td>
+              {/* 5m */}
+              <td className={tdClass.m5}>
+                <Skeleton className="h-3.5 w-12 rounded bg-[rgb(34_38_43)]" />
+              </td>
+              {/* 1h */}
+              <td className={tdClass.h1}>
+                <Skeleton className="h-3.5 w-12 rounded bg-[rgb(34_38_43)]" />
+              </td>
+              {/* 6h */}
+              <td className={tdClass.h6}>
+                <Skeleton className="h-3.5 w-12 rounded bg-[rgb(34_38_43)]" />
+              </td>
+              {/* 24h */}
+              <td className={tdClass.h24}>
+                <Skeleton className="h-3.5 w-12 rounded bg-[rgb(34_38_43)]" />
+              </td>
+              {/* Audit */}
+              <td className={`${tdClass.audit} text-center`}>
+                <div className="flex items-center justify-center gap-3">
+                  <Skeleton className="h-4 w-4 rounded-full bg-[rgb(34_38_43)]" />
+                  <Skeleton className="h-4 w-4 rounded-full bg-[rgb(34_38_43)]" />
+                  <Skeleton className="h-4 w-4 rounded-full bg-[rgb(34_38_43)]" />
+                  <Skeleton className="h-4 w-4 rounded-full bg-[rgb(34_38_43)]" />
+                  <Skeleton className="h-4 w-4 rounded-full bg-[rgb(34_38_43)]" />
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -352,7 +450,9 @@ const TableRowContent = memo(function TableRow({
 }) {
   return (
     <>
-      <td className="px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] group-even:bg-[#121417] group-odd:bg-black group-hover:bg-[#0b1c22] w-[18%] overflow-hidden text-left font-sans">
+      <td
+        className={`${tdClass.token} group-even:bg-[#121417] group-odd:bg-black group-hover:bg-[#0b1c22]`}
+      >
         <div className="flex items-center gap-2 whitespace-nowrap overflow-hidden">
           <span className="truncate max-w-[96px]">
             {pair.token0Symbol}/{pair.token1Symbol}
@@ -385,16 +485,14 @@ const TableRowContent = memo(function TableRow({
           </div> */}
         </div>
       </td>
-      <td className="px-2.5 py-1 truncate w-[100px] text-white align-middle">
+      <td className={tdClass.price}>
         <PairPrice pair={pair} />
       </td>
-      <td className="px-2.5 py-1 truncate w-[65px] text-white align-middle">
-        {formatTimeSince(pair.age)}
-      </td>
-      <td className="px-2.5 py-1 truncate w-[100px] align-middle">
+      <td className={tdClass.age}>{formatTimeSince(pair.age)}</td>
+      <td className={tdClass.volume}>
         {currencyFormatter.format(Number(pair.volume))}
       </td>
-      <td className="px-2.5 py-1 truncate w-[130px] align-middle">
+      <td className={tdClass.txns}>
         <span className="text-[#26a69a]">
           {numberFormatter.format(pair.buys ?? 0)}
         </span>
@@ -403,7 +501,7 @@ const TableRowContent = memo(function TableRow({
           {numberFormatter.format(pair.sells ?? 0)}
         </span>
       </td>
-      <td className="px-2.5 py-1 truncate w-[90px] text-white align-middle">
+      <td className={tdClass.cap}>
         {currencyFormatter.format(
           Number(
             (() => {
@@ -417,22 +515,22 @@ const TableRowContent = memo(function TableRow({
           )
         )}
       </td>
-      <td className="px-2.5 py-1 truncate w-[90px] text-white align-middle">
+      <td className={tdClass.liq}>
         {currencyFormatter.format(Number(pair.liquidity))}
       </td>
-      <td className="px-2.5 py-1 truncate w-[80px] leading-[46px] align-middle">
+      <td className={tdClass.m5}>
         <Diff>{pair.diff5M}</Diff>
       </td>
-      <td className="px-2.5 py-1 truncate w-[80px] leading-[46px] align-middle">
+      <td className={tdClass.h1}>
         <Diff>{pair.diff1H}</Diff>
       </td>
-      <td className="px-2.5 py-1 truncate w-[80px] leading-[46px] align-middle">
+      <td className={tdClass.h6}>
         <Diff>{pair.diff6H}</Diff>
       </td>
-      <td className="px-2.5 py-1 truncate w-[80px] leading-[46px] align-middle">
+      <td className={tdClass.h24}>
         <Diff>{pair.diff24H}</Diff>
       </td>
-      <td className="px-2.5 py-1 w-auto align-middle">
+      <td className={tdClass.audit}>
         <AuditIndicators pair={pair} />
       </td>
     </>

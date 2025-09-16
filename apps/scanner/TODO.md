@@ -60,7 +60,7 @@
 - [x] Chain filter: ETH, SOL, BASE, BSC
 - [x] Minimum volume filter
 - [x] Maximum age filter
-- [ ] Minimum market cap filter
+- [-] Minimum market cap filter
 - [x] Exclude honeypots checkbox
 - [x] Maintain correct sorting as data updates
 
