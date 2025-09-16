@@ -267,110 +267,88 @@ function Table({
 
 const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
   return (
-    <tr className="group even:bg-[#121417] odd:bg-black hover:bg-[#0b1c22] text-gray-300 font-mono text-right text-xs divide-x divide-[#1b2a2f] shadow-[0_1px_0_0] shadow-[#1b2a2f]">
-      <td className="sticky left-0 z-10 bg-inherit px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] group-even:bg-[#121417] group-odd:bg-black group-hover:bg-[#0b1c22] w-[160px] text-left font-sans leading-5">
-        <div className="flex flex-col gap-1">
-          <div>
+    <tr className="group even:bg-[#121417] odd:bg-black hover:bg-[#0b1c22] text-gray-300 font-mono text-right text-xs divide-x divide-[#1b2a2f] shadow-[0_1px_0_0] shadow-[#1b2a2f] h-[46px] align-middle">
+      <td className="sticky left-0 z-10 bg-inherit px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] group-even:bg-[#121417] group-odd:bg-black group-hover:bg-[#0b1c22] w-[160px] text-left font-sans">
+        <div className="flex items-center gap-2 whitespace-nowrap overflow-hidden">
+          <span className="truncate max-w-[96px]">
             {pair.token0Symbol}/{pair.token1Symbol}
-          </div>
-          <div>
-            {(() => {
-              const chainName = chainIdToName(pair.chainId);
-              const src = (() => {
-                if (chainName === 'ETH') return '/chains/eth.svg';
-                if (chainName === 'BSC') return '/chains/bsc.svg';
-                if (chainName === 'BASE') return '/chains/base.svg';
-                if (chainName === 'SOL') return '/chains/sol.svg';
-                throw new Error(`Unknown chain name: ${chainName}`);
-              })();
+          </span>
+          {(() => {
+            const chainName = chainIdToName(pair.chainId);
+            const src = (() => {
+              if (chainName === 'ETH') return '/chains/eth.svg';
+              if (chainName === 'BSC') return '/chains/bsc.svg';
+              if (chainName === 'BASE') return '/chains/base.svg';
+              if (chainName === 'SOL') return '/chains/sol.svg';
+              throw new Error(`Unknown chain name: ${chainName}`);
+            })();
 
-              return (
-                <span className="inline-flex items-center gap-1 align-middle">
-                  <img
-                    src={src}
-                    alt={chainName}
-                    className="inline-block size-4"
-                  />
-                  <span>{chainName}</span>
-                </span>
-              );
-            })()}
-          </div>
-          <div>
-            <SocialLinks pair={pair} />
-          </div>
+            return (
+              <span className="inline-flex items-center gap-1 align-middle">
+                <img
+                  src={src}
+                  alt={chainName}
+                  className="inline-block size-4"
+                />
+                <span>{chainName}</span>
+              </span>
+            );
+          })()}
+          <SocialLinks pair={pair} />
           {/* TODO */}
           {/* <div>
             {pair.routerAddress} {pair.virtualRouterType}
           </div> */}
         </div>
       </td>
-      <td className="w-full px-2.5 py-1 truncate w-[48px] text-white">
+      <td className="px-2.5 py-1 truncate w-[48px] text-white align-middle">
         <PairPrice pair={pair} />
       </td>
-      <td className="w-full px-2.5 py-1 truncate w-[55px] text-white">
+      <td className="px-2.5 py-1 truncate w-[55px] text-white align-middle">
         {formatTimeSince(pair.age)}
       </td>
-      <td className="w-full px-2.5 py-3 truncate w-[100px]">
+      <td className="px-2.5 py-1 truncate w-[100px] align-middle">
         {currencyFormatter.format(Number(pair.volume))}
       </td>
-      <td className="w-full px-2.5 py-3 truncate w-[100px]">
-        <div className="space-y-1">
-          <div>
-            {numberFormatter.format((pair.buys ?? 0) + (pair.sells ?? 0))}
-          </div>
-          <div>
-            <span className="text-green-500">
-              {numberFormatter.format(pair.buys ?? 0)}
-            </span>
-            <span className="mx-[2px]">/</span>
-            <span className="text-red-500">
-              {numberFormatter.format(pair.sells ?? 0)}
-            </span>
-          </div>
-        </div>
+      <td className="px-2.5 py-1 truncate w-[100px] align-middle">
+        <span className="text-green-500">
+          {numberFormatter.format(pair.buys ?? 0)}
+        </span>
+        <span className="mx-[2px]">/</span>
+        <span className="text-red-500">
+          {numberFormatter.format(pair.sells ?? 0)}
+        </span>
       </td>
-      <td className="w-full px-2.5 py-1 truncate w-[70px] text-white">
+      <td className="px-2.5 py-1 truncate w-[70px] text-white align-middle">
         {currencyFormatter.format(
           Number(
             (() => {
-              if (Number(pair.currentMcap) > 0) {
-                return pair.currentMcap;
-              }
-
-              if (Number(pair.initialMcap) > 0) {
-                return pair.initialMcap;
-              }
-
-              if (Number(pair.pairMcapUsd) > 0) {
-                return pair.pairMcapUsd;
-              }
-
-              if (Number(pair.pairMcapUsdInitial) > 0) {
+              if (Number(pair.currentMcap) > 0) return pair.currentMcap;
+              if (Number(pair.initialMcap) > 0) return pair.initialMcap;
+              if (Number(pair.pairMcapUsd) > 0) return pair.pairMcapUsd;
+              if (Number(pair.pairMcapUsdInitial) > 0)
                 return pair.pairMcapUsdInitial;
-              }
-
               return 0;
             })()
           )
         )}
       </td>
-      <td className="w-full px-2.5 py-3 truncate w-[100px] text-white">
+      <td className="px-2.5 py-1 truncate w-[100px] text-white align-middle">
         {currencyFormatter.format(Number(pair.liquidity))}
       </td>
-      <td className="w-full px-2.5 py-1 truncate w-[70px] leading-[46px]">
+      <td className="px-2.5 py-1 truncate w-[70px] leading-[46px] align-middle">
         {formatDiff(pair.diff5M)}
       </td>
-      <td className="w-full px-2.5 py-1 truncate w-[70px] leading-[46px]">
+      <td className="px-2.5 py-1 truncate w-[70px] leading-[46px] align-middle">
         {formatDiff(pair.diff1H)}
       </td>
-      <td className="w-full px-2.5 py-1 truncate w-[70px] leading-[46px]">
+      <td className="px-2.5 py-1 truncate w-[70px] leading-[46px] align-middle">
         {formatDiff(pair.diff6H)}
       </td>
-      <td className="w-full px-2.5 py-1 truncate w-[70px] leading-[46px]">
+      <td className="px-2.5 py-1 truncate w-[70px] leading-[46px] align-middle">
         {formatDiff(pair.diff24H)}
       </td>
-      <td className="w-full px-2.5 py-2.5 w-[360px]">
+      <td className="px-2.5 py-1 w-[360px] align-middle">
         <AuditIndicators pair={pair} />
       </td>
     </tr>
@@ -423,7 +401,7 @@ function PairPrice({ pair }: { pair: ScannerResult }) {
 
 function AuditIndicators({ pair }: { pair: ScannerResult }) {
   return (
-    <div className="flex flex-wrap justify-center gap-2">
+    <div className="flex items-center justify-center gap-2 whitespace-nowrap overflow-hidden">
       <AuditIndicator
         label="Verified"
         available={Boolean(pair.contractVerified)}
@@ -460,6 +438,7 @@ function AuditIndicator({
           viewBox="0 0 16 16"
           className="size-4"
         >
+          <title>{label}</title>
           <circle fill={circleFill} cx="8" cy="8" r="8" />
           <path
             fill={pathFill}

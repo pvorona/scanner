@@ -132,7 +132,7 @@ export function MinVolumeFilter({
       <div className="relative">
         <select
           className="appearance-none bg-black/40 text-gray-200 border border-[#1b2a2f] rounded px-2 pr-5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-0 focus-visible:border-teal-500"
-          value={minVolume ?? ALL_VOLUMES_VALUE}
+          value={minVolume ?? ALL_VOLUMES_VALUE ?? ''}
           onChange={(event) =>
             onMinVolumeChange(
               event.target.value === ALL_VOLUMES_VALUE
@@ -141,7 +141,7 @@ export function MinVolumeFilter({
             )
           }
         >
-          <option value={ALL_VOLUMES_VALUE}>All</option>
+          <option value={ALL_VOLUMES_VALUE ?? ''}>All</option>
           <option value={1000}>$1k</option>
           <option value={5000}>$5k</option>
           <option value={10000}>$10k</option>
@@ -181,7 +181,7 @@ export function MaxAgeFilter({
       <div className="relative">
         <select
           className="appearance-none bg-black/40 text-gray-200 border border-[#1b2a2f] rounded px-2 pr-5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-0 focus-visible:border-teal-500"
-          value={maxAge ?? ALL_AGES_VALUE}
+          value={maxAge ?? ALL_AGES_VALUE ?? ''}
           onChange={(event) =>
             onMaxAgeChange(
               event.target.value === ALL_AGES_VALUE
@@ -190,7 +190,7 @@ export function MaxAgeFilter({
             )
           }
         >
-          <option value={ALL_AGES_VALUE}>All</option>
+          <option value={ALL_AGES_VALUE ?? ''}>All</option>
           <option value={1 * 60 * 60}>1 hour</option>
           <option value={3 * 60 * 60}>3 hours</option>
           <option value={6 * 60 * 60}>6 hours</option>
@@ -229,7 +229,7 @@ export function MinLiquidityFilter({
       <div className="relative">
         <select
           className="appearance-none bg-black/40 text-gray-200 border border-[#1b2a2f] rounded px-2 pr-5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-0 focus-visible:border-teal-500"
-          value={minLiquidity ?? ALL_LIQUIDITIES_VALUE}
+          value={minLiquidity ?? ALL_LIQUIDITIES_VALUE ?? ''}
           onChange={(event) =>
             onMinLiquidityChange(
               event.target.value === ALL_LIQUIDITIES_VALUE
@@ -238,7 +238,7 @@ export function MinLiquidityFilter({
             )
           }
         >
-          <option value={ALL_LIQUIDITIES_VALUE}>All</option>
+          <option value={ALL_LIQUIDITIES_VALUE ?? ''}>All</option>
           <option value={1000}>$1k</option>
           <option value={5000}>$5k</option>
           <option value={10000}>$10k</option>
