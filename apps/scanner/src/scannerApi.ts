@@ -161,6 +161,28 @@ export const scannerApi = createApi({
               pair.twitterLink = event.pair.linkTwitter;
               pair.webLink = event.pair.linkWebsite;
               pair.dexPaid = event.pair.dexPaid;
+              pair.migrationProgress = event.migrationProgress;
+
+              const totalLockedRatio = event.pair.totalLockedRatio;
+              const lockedAmount = event.pair.lockedAmount;
+
+              if (totalLockedRatio !== undefined) {
+                pair.liquidityLockedRatio = totalLockedRatio;
+                const numericRatio = Number(totalLockedRatio);
+
+                if (Number.isFinite(numericRatio)) {
+                  pair.liquidityLocked = numericRatio > 0;
+                }
+              }
+
+              if (lockedAmount !== undefined) {
+                pair.liquidityLockedAmount = lockedAmount;
+                const numericAmount = Number(lockedAmount);
+
+                if (Number.isFinite(numericAmount) && numericAmount > 0) {
+                  pair.liquidityLocked = true;
+                }
+              }
             });
           }
         );

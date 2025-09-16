@@ -52,7 +52,7 @@
   - [x] `freezable` = `freezeAuthorityRenounced`
   - [x] `honeypot` = `!token1IsHoneypot`
   - [x] `contractVerified` = `isVerified`
-- [ ] Update migration progress and liquidity lock if present
+- [x] Update migration progress and liquidity lock if present
 - [x] Capture social links and `dexPaid` if provided
 
 ### Filtering & Sorting
