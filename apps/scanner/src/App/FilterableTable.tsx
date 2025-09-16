@@ -7,6 +7,7 @@ import type {
   OrderBy,
   SupportedChainName,
 } from './types';
+import { ALL_AGES_VALUE, ALL_CHAINS_VALUE, ALL_LIQUIDITIES_VALUE, ALL_VOLUMES_VALUE } from '../constants';
 
 export function FilterableTable({
   initialFilter,
@@ -21,19 +22,19 @@ export function FilterableTable({
     orderBy: initialFilter.orderBy ?? 'desc',
   });
   const [chain, setChain] = useState<SupportedChainName | null>(
-    initialFilter.chain ?? null
+    initialFilter.chain ?? ALL_CHAINS_VALUE
   );
   const [excludeHoneypots, setExcludeHoneypots] = useState(
     initialFilter.isNotHP ?? false
   );
   const [minVolume, setMinVolume] = useState<number | null>(
-    initialFilter.minVol24H ?? null
+    initialFilter.minVol24H ?? ALL_VOLUMES_VALUE
   );
   const [maxAge, setMaxAge] = useState<number | null>(
-    initialFilter.maxAge ?? null
+    initialFilter.maxAge ?? ALL_AGES_VALUE
   );
   const [minLiquidity, setMinLiquidity] = useState<number | null>(
-    initialFilter.minLiq ?? null
+    initialFilter.minLiq ?? ALL_LIQUIDITIES_VALUE
   );
   const filter = useMemo(() => {
     return {

@@ -1,3 +1,10 @@
+import {
+  ALL_CHAINS_VALUE,
+  ALL_VOLUMES_VALUE,
+  ALL_AGES_VALUE,
+  ALL_LIQUIDITIES_VALUE,
+} from '../constants';
+import { useId } from 'react';
 import type { SupportedChainName } from './types';
 
 export function Filters({
@@ -43,7 +50,6 @@ export function Filters({
   );
 }
 
-const ALL_CHAINS_VALUE = null;
 export function ChainFilter({
   chain,
   onChainChange,
@@ -51,13 +57,14 @@ export function ChainFilter({
   chain: SupportedChainName | null;
   onChainChange: (chain: SupportedChainName | null) => void;
 }) {
+  const groupName = useId();
   return (
     <div className="flex items-center gap-2">
       <span className="text-gray-300">Chain</span>
       <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f] has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-500 has-[:focus-visible]:ring-offset-0">
         <input
           type="radio"
-          name="chain"
+          name={groupName}
           className="accent-teal-500 focus-visible:outline-none focus-visible:ring-0"
           checked={chain === ALL_CHAINS_VALUE}
           onChange={() => onChainChange(ALL_CHAINS_VALUE)}
@@ -67,7 +74,7 @@ export function ChainFilter({
       <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f] has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-500 has-[:focus-visible]:ring-offset-0">
         <input
           type="radio"
-          name="chain"
+          name={groupName}
           value="ETH"
           className="accent-teal-500 focus-visible:outline-none focus-visible:ring-0"
           checked={chain === 'ETH'}
@@ -78,7 +85,7 @@ export function ChainFilter({
       <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f] has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-500 has-[:focus-visible]:ring-offset-0">
         <input
           type="radio"
-          name="chain"
+          name={groupName}
           value="SOL"
           className="accent-teal-500 focus-visible:outline-none focus-visible:ring-0"
           checked={chain === 'SOL'}
@@ -89,7 +96,7 @@ export function ChainFilter({
       <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f] has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-500 has-[:focus-visible]:ring-offset-0">
         <input
           type="radio"
-          name="chain"
+          name={groupName}
           value="BASE"
           className="accent-teal-500 focus-visible:outline-none focus-visible:ring-0"
           checked={chain === 'BASE'}
@@ -100,7 +107,7 @@ export function ChainFilter({
       <label className="inline-flex items-center gap-1 px-2 py-1 rounded bg-black/40 text-gray-200 border border-[#1b2a2f] has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-500 has-[:focus-visible]:ring-offset-0">
         <input
           type="radio"
-          name="chain"
+          name={groupName}
           value="BSC"
           className="accent-teal-500 focus-visible:outline-none focus-visible:ring-0"
           checked={chain === 'BSC'}
@@ -112,7 +119,6 @@ export function ChainFilter({
   );
 }
 
-const ALL_VOLUMES_VALUE = '';
 export function MinVolumeFilter({
   minVolume,
   onMinVolumeChange,
@@ -162,7 +168,6 @@ export function MinVolumeFilter({
   );
 }
 
-const ALL_AGES_VALUE = '';
 export function MaxAgeFilter({
   maxAge,
   onMaxAgeChange,
@@ -211,7 +216,6 @@ export function MaxAgeFilter({
   );
 }
 
-const ALL_LIQUIDITIES_VALUE = '';
 export function MinLiquidityFilter({
   minLiquidity,
   onMinLiquidityChange,
