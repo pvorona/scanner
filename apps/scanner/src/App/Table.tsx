@@ -23,6 +23,7 @@ import { TableVirtuoso } from 'react-virtuoso';
 import { SortDirectionIcon } from './SortDirectionIcon';
 import { useStateRef } from './useStateRef';
 import { Skeleton } from './Skeleton';
+import clsx from 'clsx';
 
 function SortableHeader({
   label,
@@ -235,6 +236,7 @@ export function TokensTable({
 
         return (
           <Table
+            isLoading={query.isFetching}
             pages={query.data.pages}
             onScrolledToBottom={handleOnScrolledToBottom}
             sort={sort}
@@ -273,11 +275,13 @@ const TableWrapper = memo(
 );
 
 function Table({
+  isLoading,
   pages,
   onScrolledToBottom,
   sort,
   onSortChange,
 }: {
+  isLoading: boolean;
   pages: readonly ScannerApiResponse[];
   onScrolledToBottom: () => void;
   sort: { rankBy: SerdeRankBy; orderBy: OrderBy };
@@ -303,7 +307,13 @@ function Table({
   }, [pages]);
 
   return (
-    <div className="w-full overflow-x-auto h-full">
+    <div
+      className={clsx(
+        'w-full overflow-x-auto h-full',
+        isLoading && 'opacity-30',
+        !isLoading && 'transition-opacity duration-300'
+      )}
+    >
       <TableVirtuoso
         data={data}
         fixedHeaderContent={() => (
