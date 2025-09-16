@@ -54,8 +54,8 @@ export function FilterableTable({
   }, [chain, minVolume, maxAge, minLiquidity, excludeHoneypots, sort]);
 
   return (
-    <div className="h-full">
-      <div className="sticky top-0 z-20 bg-[#0b1c22] border-b border-[#1b2a2f]">
+    <div className="flex flex-col h-full min-h-0">
+      <div className="sticky top-0 z-20 bg-[#0b1c22] border-b border-[#1b2a2f] shrink-0">
         <Filters
           chain={chain}
           minVolume={minVolume}
@@ -70,7 +70,9 @@ export function FilterableTable({
         />
       </div>
 
-      <TokensTable filter={filter} sort={sort} onSortChange={setSort} />
+      <div className="flex-1 min-h-0">
+        <TokensTable filter={filter} sort={sort} onSortChange={setSort} />
+      </div>
     </div>
   );
 }

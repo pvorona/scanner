@@ -6,14 +6,22 @@ import {
   type SerdeRankBy,
   type OrderBy,
 } from './types';
-import { memo, useEffect, useRef, useState, forwardRef } from 'react';
+import {
+  memo,
+  useEffect,
+  useRef,
+  forwardRef,
+  useCallback,
+  useMemo,
+  useState,
+} from 'react';
 import type { ReactNode } from 'react';
 import { animateOnce } from './animateOnce';
 import { formatTimeSince } from './formatTimeSince';
-import { useStateRef } from './useStateRef';
 import { useGetScannerPairsInfiniteQuery } from '../scannerApi';
 import { TableVirtuoso } from 'react-virtuoso';
 import { SortDirectionIcon } from './SortDirectionIcon';
+import { useStateRef } from './useStateRef';
 
 function SortableHeader({
   label,
@@ -105,6 +113,14 @@ export function TokensTable({
 }) {
   const query = useGetScannerPairsInfiniteQuery(filter);
 
+  const handleOnScrolledToBottom = useCallback(() => {
+    if (query.isFetchingNextPage || !query.hasNextPage) {
+      return;
+    }
+
+    query.fetchNextPage();
+  }, [query]);
+
   return (
     <>
       {(() => {
@@ -123,7 +139,7 @@ export function TokensTable({
         return (
           <Table
             pages={query.data.pages}
-            onScrolledToBottom={() => query.fetchNextPage()}
+            onScrolledToBottom={handleOnScrolledToBottom}
             sort={sort}
             onSortChange={onSortChange}
           />
@@ -134,10 +150,10 @@ export function TokensTable({
 }
 
 const TableRowWrapper = memo(
-  forwardRef<HTMLTableRowElement, { children?: ReactNode }>(function Row(
-    { children, ...rest },
-    ref
-  ) {
+  forwardRef<
+    HTMLTableRowElement,
+    React.ComponentProps<'tr'> & { item?: unknown; context?: unknown }
+  >(function Row({ children, item: _item, context: _context, ...rest }, ref) {
     return (
       <tr
         ref={ref}
@@ -158,7 +174,7 @@ const TableWrapper = memo(
     ref
   ) {
     return (
-      <table className="w-full" ref={ref} {...rest}>
+      <table className="w-full table-fixed" ref={ref} {...rest}>
         {children}
       </table>
     );
@@ -176,48 +192,40 @@ function Table({
   sort: { rankBy: SerdeRankBy; orderBy: OrderBy };
   onSortChange: (sort: { rankBy: SerdeRankBy; orderBy: OrderBy }) => void;
 }) {
-  const [bottomElement, setBottomElement] =
-    useState<HTMLTableRowElement | null>(null);
-  const onScrolledToBottomRef = useStateRef(onScrolledToBottom);
+  const data = useMemo(() => {
+    const result = [];
 
-  useEffect(() => {
-    if (!bottomElement) {
-      return;
+    for (const page of pages) {
+      for (const pair of page.pairs) {
+        result.push({
+          type: 'pair',
+          pair,
+        } as const);
+      }
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            onScrolledToBottomRef.current();
-          }
-        }
-      },
-      { rootMargin: '800px' }
-    );
+    result.push({
+      type: 'footer',
+    } as const);
 
-    observer.observe(bottomElement);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [bottomElement, onScrolledToBottomRef]);
+    return result;
+  }, [pages]);
 
   return (
     <div className="w-full overflow-x-auto h-full">
       <TableVirtuoso
-        data={pages.flatMap((page) => page.pairs)}
+        data={data}
         fixedHeaderContent={() => {
           return (
             <tr className="bg-[#0b1c22] text-left text-[11px] uppercase tracking-wide text-gray-300">
-              <th className="px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] w-[20%] text-white">
+              <th className="px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] w-[18%] text-white">
                 Token
               </th>
-              <th className="px-2.5 py-2 w-[48px] text-right">Price</th>
+              <th className="px-2.5 py-2 w-[100px] text-right">Price</th>
               <SortableHeader
                 label="Age"
                 rankByKey="age"
-                className="px-2.5 py-2 w-[50px] text-right"
+                className="px-2.5 py-2 w-[65px] text-right"
                 sort={sort}
                 onSortChange={onSortChange}
               />
@@ -231,49 +239,49 @@ function Table({
               <SortableHeader
                 label="Transactions"
                 rankByKey="txns"
-                className="px-2.5 py-2 w-[100px] text-right"
+                className="px-2.5 py-2 w-[130px] text-right"
                 sort={sort}
                 onSortChange={onSortChange}
               />
               <SortableHeader
-                label="Market Cap"
+                label="Cap"
                 rankByKey="mcap"
-                className="px-2.5 py-2 w-[70px] text-right"
+                className="px-2.5 py-2 w-[90px] text-right"
                 sort={sort}
                 onSortChange={onSortChange}
               />
               <SortableHeader
                 label="Liquidity"
                 rankByKey="liquidity"
-                className="px-2.5 py-2 w-[100px] text-right"
+                className="px-2.5 py-2 w-[90px] text-right"
                 sort={sort}
                 onSortChange={onSortChange}
               />
               <SortableHeader
                 label="5m"
                 rankByKey="price5M"
-                className="px-2.5 py-2 w-[70px] text-right"
+                className="px-2.5 py-2 w-[80px] text-right"
                 sort={sort}
                 onSortChange={onSortChange}
               />
               <SortableHeader
                 label="1h"
                 rankByKey="price1H"
-                className="px-2.5 py-2 w-[70px] text-right"
+                className="px-2.5 py-2 w-[80px] text-right"
                 sort={sort}
                 onSortChange={onSortChange}
               />
               <SortableHeader
                 label="6h"
                 rankByKey="price6H"
-                className="px-2.5 py-2 w-[70px] text-right"
+                className="px-2.5 py-2 w-[80px] text-right"
                 sort={sort}
                 onSortChange={onSortChange}
               />
               <SortableHeader
                 label="24h"
                 rankByKey="price24H"
-                className="px-2.5 py-2 w-[70px] text-right"
+                className="px-2.5 py-2 w-[80px] text-right"
                 sort={sort}
                 onSortChange={onSortChange}
               />
@@ -281,11 +289,16 @@ function Table({
             </tr>
           );
         }}
-        itemContent={(index, pair) => {
-          return <TableRowContent pair={pair} />;
-        }}
-        fixedFooterContent={() => {
-          return <tr ref={setBottomElement} />;
+        itemContent={(index, item) => {
+          if (item.type === 'pair') {
+            return <TableRowContent pair={item.pair} />;
+          }
+
+          if (item.type === 'footer') {
+            return <TableFooter onScrolledToBottom={onScrolledToBottom} />;
+          }
+
+          throw new Error(`Unknown item type: ${item}`);
         }}
         components={{
           TableRow: TableRowWrapper,
@@ -296,6 +309,42 @@ function Table({
   );
 }
 
+function TableFooter({
+  onScrolledToBottom,
+}: {
+  onScrolledToBottom: () => void;
+}) {
+  const [ref, setRef] = useState<HTMLTableCellElement | null>(null);
+  const onScrolledToBottomRef = useStateRef(onScrolledToBottom);
+
+  useEffect(() => {
+    if (ref === null) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            onScrolledToBottomRef.current();
+          }
+        }
+      },
+      {
+        rootMargin: '100%',
+      }
+    );
+
+    observer.observe(ref);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [onScrolledToBottomRef, ref]);
+
+  return <td ref={setRef} />;
+}
+
 const TableRowContent = memo(function TableRow({
   pair,
 }: {
@@ -303,7 +352,7 @@ const TableRowContent = memo(function TableRow({
 }) {
   return (
     <>
-      <td className="px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] group-even:bg-[#121417] group-odd:bg-black group-hover:bg-[#0b1c22] w-[20%] overflow-hidden text-left font-sans">
+      <td className="px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] group-even:bg-[#121417] group-odd:bg-black group-hover:bg-[#0b1c22] w-[18%] overflow-hidden text-left font-sans">
         <div className="flex items-center gap-2 whitespace-nowrap overflow-hidden">
           <span className="truncate max-w-[96px]">
             {pair.token0Symbol}/{pair.token1Symbol}
@@ -336,16 +385,16 @@ const TableRowContent = memo(function TableRow({
           </div> */}
         </div>
       </td>
-      <td className="px-2.5 py-1 truncate w-[48px] text-white align-middle">
+      <td className="px-2.5 py-1 truncate w-[100px] text-white align-middle">
         <PairPrice pair={pair} />
       </td>
-      <td className="px-2.5 py-1 truncate w-[55px] text-white align-middle">
+      <td className="px-2.5 py-1 truncate w-[65px] text-white align-middle">
         {formatTimeSince(pair.age)}
       </td>
       <td className="px-2.5 py-1 truncate w-[100px] align-middle">
         {currencyFormatter.format(Number(pair.volume))}
       </td>
-      <td className="px-2.5 py-1 truncate w-[100px] align-middle">
+      <td className="px-2.5 py-1 truncate w-[130px] align-middle">
         <span className="text-[#26a69a]">
           {numberFormatter.format(pair.buys ?? 0)}
         </span>
@@ -354,7 +403,7 @@ const TableRowContent = memo(function TableRow({
           {numberFormatter.format(pair.sells ?? 0)}
         </span>
       </td>
-      <td className="px-2.5 py-1 truncate w-[70px] text-white align-middle">
+      <td className="px-2.5 py-1 truncate w-[90px] text-white align-middle">
         {currencyFormatter.format(
           Number(
             (() => {
@@ -368,19 +417,19 @@ const TableRowContent = memo(function TableRow({
           )
         )}
       </td>
-      <td className="px-2.5 py-1 truncate w-[100px] text-white align-middle">
+      <td className="px-2.5 py-1 truncate w-[90px] text-white align-middle">
         {currencyFormatter.format(Number(pair.liquidity))}
       </td>
-      <td className="px-2.5 py-1 truncate w-[70px] leading-[46px] align-middle">
+      <td className="px-2.5 py-1 truncate w-[80px] leading-[46px] align-middle">
         <Diff>{pair.diff5M}</Diff>
       </td>
-      <td className="px-2.5 py-1 truncate w-[70px] leading-[46px] align-middle">
+      <td className="px-2.5 py-1 truncate w-[80px] leading-[46px] align-middle">
         <Diff>{pair.diff1H}</Diff>
       </td>
-      <td className="px-2.5 py-1 truncate w-[70px] leading-[46px] align-middle">
+      <td className="px-2.5 py-1 truncate w-[80px] leading-[46px] align-middle">
         <Diff>{pair.diff6H}</Diff>
       </td>
-      <td className="px-2.5 py-1 truncate w-[70px] leading-[46px] align-middle">
+      <td className="px-2.5 py-1 truncate w-[80px] leading-[46px] align-middle">
         <Diff>{pair.diff24H}</Diff>
       </td>
       <td className="px-2.5 py-1 w-auto align-middle">
@@ -414,6 +463,17 @@ function getDiffDisplay(raw: string): { text: string; className: string } {
     const sign = isPositive ? '+' : isNegative ? '-' : '';
     return {
       text: `${sign}${diffCompactFormatter.format(absValue)}`,
+      className,
+    };
+  }
+
+  // When diff > 10, render without decimal places
+  if (numeric > 10) {
+    return {
+      text: `${numeric.toLocaleString(undefined, {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      })}%`,
       className,
     };
   }
@@ -595,6 +655,14 @@ function Price({ children }: { children: number }) {
 
     if (Math.abs(value) >= 1000) {
       return numberFormatter.format(value);
+    }
+
+    // For prices between 1 and 1000, render exactly 2 decimal digits
+    if (value > 1 && value < 1000) {
+      return value.toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
     }
 
     // Use special formatting for very small prices
