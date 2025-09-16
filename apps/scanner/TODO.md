@@ -1,9 +1,9 @@
 ### Build the Scanner Tables Component
 
-- [ ] Create component with two side-by-side tables
-- [ ] Implement infinite scroll/virtualization for >1000 rows throughput
-- [ ] Trending Tokens: default sort by volume; allow sorting by any column
-- [ ] New Tokens: sort by age (newest first)
+- [x] Create component with two side-by-side tables
+- [x] Implement infinite scroll/virtualization for >1000 rows throughput
+- [x] Trending Tokens: default sort by volume; allow sorting by any column
+- [x] New Tokens: sort by age (newest first)
 
 ### Data Model & Columns
 
@@ -26,15 +26,15 @@
 - [x] Handle `scanner-pairs` events
 - [x] Handle `tick` events
 - [x] Handle `pair-stats` events
-- [ ] Implement unsubscribe/cleanup on filter changes/unmount
+- [x] Implement unsubscribe/cleanup on filter changes/unmount
 
 ### Real-time Update Logic
 
 - [x] On `tick`: use latest non-outlier swap, update `priceUsd` from `priceToken1Usd`
 - [x] Recalculate `mcap` as `totalSupply * newPrice`
-- [ ] Update transactions (buys/sells) and volume
+- [x] Update transactions (buys/sells) and volume
 - [ ] Preserve existing price/mcap when processing `scanner-pairs`
-- [ ] Remove pairs no longer present for the current page
+- [x] Remove pairs no longer present for the current page
 
 ### Market Cap Calculation
 
@@ -69,16 +69,16 @@
 - [x] Loading states
 - [ ] Error states and recovery
 - [x] Empty states
-- [ ] Green/red color coding for price changes
+- [x] Green/red color coding for price changes
 
 ### Performance & Stability
 
-- [ ] Virtualize rows; minimize re-renders on frequent WS updates
+- [x] Virtualize rows; minimize re-renders on frequent WS updates
 - [ ] Efficient state management for large datasets and real-time updates
 
 ### Deliverables
 
-- [ ] Runnable single-page app (Vite/React) with tables and filters
+- [x] Runnable single-page app (Vite/React) with tables and filters
 - [x] Working REST API integration
 - [x] Working WebSocket integration
 - [ ] Decent styling
