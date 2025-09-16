@@ -14,11 +14,11 @@ module.exports = {
     extend: {
       keyframes: {
         'price-increased': {
-          '0%': { color: 'green' },
+          '0%': { color: '#26a69a' },
           '100%': { color: 'white' },
         },
         'price-decreased': {
-          '0%': { color: 'red' },
+          '0%': { color: '#ef5350' },
           '100%': { color: 'white' },
         },
       },
