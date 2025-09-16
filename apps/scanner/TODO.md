@@ -67,7 +67,7 @@
 ### UI/UX & States
 
 - [x] Loading states
-- [ ] Error states and recovery
+- [x] Error states and recovery
 - [x] Empty states
 - [x] Green/red color coding for price changes
 
@@ -81,9 +81,9 @@
 - [x] Runnable single-page app (Vite/React) with tables and filters
 - [x] Working REST API integration
 - [x] Working WebSocket integration
-- [ ] Decent styling
+- [x] Decent styling
 - [ ] Brief README explaining approach
-- [ ] Error handling and recovery
+- [x] Error handling and recovery
 
 ### Bonus
 

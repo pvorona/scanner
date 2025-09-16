@@ -227,7 +227,36 @@ export function TokensTable({
         }
 
         if (query.isError) {
-          return <div>Error: {query.error.message}</div>;
+          console.error(query.error);
+
+          return (
+            <div className="w-full h-full flex items-center justify-center p-6">
+              <div className="max-w-md w-full text-center bg-[#0b1c22] border border-[#1b2a2f] rounded-lg p-5 shadow-[0_0_0_1px_#1b2a2f_inset]">
+                <div className="mx-auto mb-3 inline-flex items-center justify-center size-10 rounded-full bg-[#2a1212] text-[#ef5350]">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 16 16"
+                    className="size-5 fill-current"
+                  >
+                    <path d="M7.022 1.566a1.5 1.5 0 0 1 1.956 0l6.54 5.777c.978.864.365 2.432-.978 2.432H1.46c-1.343 0-1.956-1.568-.978-2.432zM8 5.5a.75.75 0 0 0-.75.75v2.5a.75.75 0 0 0 1.5 0V6.25A.75.75 0 0 0 8 5.5m0 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2" />
+                  </svg>
+                </div>
+                <h2 className="text-white text-sm font-semibold mb-1">
+                  We couldn't load tokens
+                </h2>
+                <p className="text-[13px] text-gray-300 mb-3">
+                  There was a problem reaching the server. Please try again.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => query.refetch()}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-[#26a69a] text-black text-sm font-medium hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[#26a69a]/60"
+                >
+                  Try again
+                </button>
+              </div>
+            </div>
+          );
         }
 
         if (!query.data) {
