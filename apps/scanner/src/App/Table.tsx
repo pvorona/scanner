@@ -6,25 +6,14 @@ import {
   type SerdeRankBy,
   type OrderBy,
 } from './types';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState, forwardRef } from 'react';
+import type { ReactNode } from 'react';
 import { animateOnce } from './animateOnce';
 import { formatTimeSince } from './formatTimeSince';
 import { useStateRef } from './useStateRef';
 import { useGetScannerPairsInfiniteQuery } from '../scannerApi';
-
-function SortDirectionIcon({
-  active,
-  orderBy,
-}: {
-  active: boolean;
-  orderBy: OrderBy;
-}) {
-  if (!active) return null;
-
-  const symbol = orderBy === 'asc' ? '▲' : '▼';
-
-  return <span className="text-[10px] leading-none">{symbol}</span>;
-}
+import { TableVirtuoso } from 'react-virtuoso';
+import { SortDirectionIcon } from './SortDirectionIcon';
 
 function SortableHeader({
   label,
@@ -97,6 +86,14 @@ const numberFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 });
 
+// Compact number formatter without fractional digits for diff display (e.g., 1K, 4M)
+const diffCompactFormatter = new Intl.NumberFormat('en-US', {
+  notation: 'compact',
+  compactDisplay: 'short',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
 export function TokensTable({
   filter,
   sort,
@@ -135,6 +132,38 @@ export function TokensTable({
     </>
   );
 }
+
+const TableRowWrapper = memo(
+  forwardRef<HTMLTableRowElement, { children?: ReactNode }>(function Row(
+    { children, ...rest },
+    ref
+  ) {
+    return (
+      <tr
+        ref={ref}
+        {...rest}
+        className={
+          'group even:bg-[#121417] odd:bg-black hover:bg-[#0b1c22] text-gray-300 font-mono text-right text-xs divide-x divide-[#1b2a2f] shadow-[0_1px_0_0] shadow-[#1b2a2f] h-[46px] align-middle'
+        }
+      >
+        {children}
+      </tr>
+    );
+  })
+);
+
+const TableWrapper = memo(
+  forwardRef<HTMLTableElement, { children?: ReactNode }>(function Table(
+    { children, ...rest },
+    ref
+  ) {
+    return (
+      <table className="w-full" ref={ref} {...rest}>
+        {children}
+      </table>
+    );
+  })
+);
 
 function Table({
   pages,
@@ -175,100 +204,106 @@ function Table({
   }, [bottomElement, onScrolledToBottomRef]);
 
   return (
-    <div className="w-full overflow-x-auto">
-      <table className="table-auto w-full border-separate border-spacing-0 text-xs">
-        <thead className="sticky top-0 z-10 text-left text-[11px] uppercase tracking-wide text-gray-300">
-          <tr className="bg-[#0b1c22]">
-            <th className="sticky left-0 z-20 bg-[#0b1c22] px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] w-[160px] text-white">
-              Token
-            </th>
-            <th className="px-2.5 py-2 w-[48px] text-right">Price</th>
-            <SortableHeader
-              label="Age"
-              rankByKey="age"
-              className="px-2.5 py-2 w-[50px] text-right"
-              sort={sort}
-              onSortChange={onSortChange}
-            />
-            <SortableHeader
-              label="Volume"
-              rankByKey="volume"
-              className="px-2.5 py-2 w-[100px] text-right"
-              sort={sort}
-              onSortChange={onSortChange}
-            />
-            <SortableHeader
-              label="Transactions"
-              rankByKey="txns"
-              className="px-2.5 py-2 w-[100px] text-right"
-              sort={sort}
-              onSortChange={onSortChange}
-            />
-            <SortableHeader
-              label="Market Cap"
-              rankByKey="mcap"
-              className="px-2.5 py-2 w-[70px] text-right"
-              sort={sort}
-              onSortChange={onSortChange}
-            />
-            <SortableHeader
-              label="Liquidity"
-              rankByKey="liquidity"
-              className="px-2.5 py-2 w-[100px] text-right"
-              sort={sort}
-              onSortChange={onSortChange}
-            />
-            <SortableHeader
-              label="5m"
-              rankByKey="price5M"
-              className="px-2.5 py-2 w-[70px] text-right"
-              sort={sort}
-              onSortChange={onSortChange}
-            />
-            <SortableHeader
-              label="1h"
-              rankByKey="price1H"
-              className="px-2.5 py-2 w-[70px] text-right"
-              sort={sort}
-              onSortChange={onSortChange}
-            />
-            <SortableHeader
-              label="6h"
-              rankByKey="price6H"
-              className="px-2.5 py-2 w-[70px] text-right"
-              sort={sort}
-              onSortChange={onSortChange}
-            />
-            <SortableHeader
-              label="24h"
-              rankByKey="price24H"
-              className="px-2.5 py-2 w-[70px] text-right"
-              sort={sort}
-              onSortChange={onSortChange}
-            />
-            <th className="px-2.5 py-2 w-[360px] text-center">Audit</th>
-          </tr>
-        </thead>
-        <tbody>
-          {pages.flatMap((page) =>
-            page.pairs.map((pair) => (
-              <TableRow
-                key={`${pair.chainId}-${pair.pairAddress}`}
-                pair={pair}
+    <div className="w-full overflow-x-auto h-full">
+      <TableVirtuoso
+        data={pages.flatMap((page) => page.pairs)}
+        fixedHeaderContent={() => {
+          return (
+            <tr className="bg-[#0b1c22] text-left text-[11px] uppercase tracking-wide text-gray-300">
+              <th className="px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] w-[20%] text-white">
+                Token
+              </th>
+              <th className="px-2.5 py-2 w-[48px] text-right">Price</th>
+              <SortableHeader
+                label="Age"
+                rankByKey="age"
+                className="px-2.5 py-2 w-[50px] text-right"
+                sort={sort}
+                onSortChange={onSortChange}
               />
-            ))
-          )}
-          <tr ref={setBottomElement} />
-        </tbody>
-      </table>
+              <SortableHeader
+                label="Volume"
+                rankByKey="volume"
+                className="px-2.5 py-2 w-[100px] text-right"
+                sort={sort}
+                onSortChange={onSortChange}
+              />
+              <SortableHeader
+                label="Transactions"
+                rankByKey="txns"
+                className="px-2.5 py-2 w-[100px] text-right"
+                sort={sort}
+                onSortChange={onSortChange}
+              />
+              <SortableHeader
+                label="Market Cap"
+                rankByKey="mcap"
+                className="px-2.5 py-2 w-[70px] text-right"
+                sort={sort}
+                onSortChange={onSortChange}
+              />
+              <SortableHeader
+                label="Liquidity"
+                rankByKey="liquidity"
+                className="px-2.5 py-2 w-[100px] text-right"
+                sort={sort}
+                onSortChange={onSortChange}
+              />
+              <SortableHeader
+                label="5m"
+                rankByKey="price5M"
+                className="px-2.5 py-2 w-[70px] text-right"
+                sort={sort}
+                onSortChange={onSortChange}
+              />
+              <SortableHeader
+                label="1h"
+                rankByKey="price1H"
+                className="px-2.5 py-2 w-[70px] text-right"
+                sort={sort}
+                onSortChange={onSortChange}
+              />
+              <SortableHeader
+                label="6h"
+                rankByKey="price6H"
+                className="px-2.5 py-2 w-[70px] text-right"
+                sort={sort}
+                onSortChange={onSortChange}
+              />
+              <SortableHeader
+                label="24h"
+                rankByKey="price24H"
+                className="px-2.5 py-2 w-[70px] text-right"
+                sort={sort}
+                onSortChange={onSortChange}
+              />
+              <th className="px-2.5 py-2 w-auto text-center">Audit</th>
+            </tr>
+          );
+        }}
+        itemContent={(index, pair) => {
+          return <TableRowContent pair={pair} />;
+        }}
+        fixedFooterContent={() => {
+          return <tr ref={setBottomElement} />;
+        }}
+        components={{
+          TableRow: TableRowWrapper,
+          Table: TableWrapper,
+        }}
+      />
     </div>
   );
 }
 
-const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
+const TableRowContent = memo(function TableRow({
+  pair,
+}: {
+  pair: ScannerResult;
+}) {
   return (
-    <tr className="group even:bg-[#121417] odd:bg-black hover:bg-[#0b1c22] text-gray-300 font-mono text-right text-xs divide-x divide-[#1b2a2f] shadow-[0_1px_0_0] shadow-[#1b2a2f] h-[46px] align-middle">
-      <td className="sticky left-0 z-10 bg-inherit px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] group-even:bg-[#121417] group-odd:bg-black group-hover:bg-[#0b1c22] w-[160px] text-left font-sans">
+    <>
+      <td className="px-2.5 py-2 shadow-[1px_0_0_0] shadow-[#1b2a2f] group-even:bg-[#121417] group-odd:bg-black group-hover:bg-[#0b1c22] w-[20%] overflow-hidden text-left font-sans">
         <div className="flex items-center gap-2 whitespace-nowrap overflow-hidden">
           <span className="truncate max-w-[96px]">
             {pair.token0Symbol}/{pair.token1Symbol}
@@ -311,11 +346,11 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
         {currencyFormatter.format(Number(pair.volume))}
       </td>
       <td className="px-2.5 py-1 truncate w-[100px] align-middle">
-        <span className="text-green-500">
+        <span className="text-[#26a69a]">
           {numberFormatter.format(pair.buys ?? 0)}
         </span>
-        <span className="mx-[2px]">/</span>
-        <span className="text-red-500">
+        <span className="mx-0.5">/</span>
+        <span className="text-[#ef5350]">
           {numberFormatter.format(pair.sells ?? 0)}
         </span>
       </td>
@@ -337,30 +372,58 @@ const TableRow = memo(function TableRow({ pair }: { pair: ScannerResult }) {
         {currencyFormatter.format(Number(pair.liquidity))}
       </td>
       <td className="px-2.5 py-1 truncate w-[70px] leading-[46px] align-middle">
-        {formatDiff(pair.diff5M)}
+        <Diff>{pair.diff5M}</Diff>
       </td>
       <td className="px-2.5 py-1 truncate w-[70px] leading-[46px] align-middle">
-        {formatDiff(pair.diff1H)}
+        <Diff>{pair.diff1H}</Diff>
       </td>
       <td className="px-2.5 py-1 truncate w-[70px] leading-[46px] align-middle">
-        {formatDiff(pair.diff6H)}
+        <Diff>{pair.diff6H}</Diff>
       </td>
       <td className="px-2.5 py-1 truncate w-[70px] leading-[46px] align-middle">
-        {formatDiff(pair.diff24H)}
+        <Diff>{pair.diff24H}</Diff>
       </td>
-      <td className="px-2.5 py-1 w-[360px] align-middle">
+      <td className="px-2.5 py-1 w-auto align-middle">
         <AuditIndicators pair={pair} />
       </td>
-    </tr>
+    </>
   );
 });
 
-function formatDiff(diff: string): string {
-  if (diff) {
-    return `${diff}%`;
+function getDiffDisplay(raw: string): { text: string; className: string } {
+  if (raw === '') {
+    return { text: '-', className: 'text-gray-400' };
   }
 
-  return '-';
+  const numeric = Number(raw);
+  if (!isFinite(numeric)) {
+    return { text: '-', className: 'text-gray-400' };
+  }
+
+  const absValue = Math.abs(numeric);
+  const isPositive = numeric > 0;
+  const isNegative = numeric < 0;
+
+  const className = isPositive
+    ? 'text-[#26a69a]'
+    : isNegative
+    ? 'text-[#ef5350]'
+    : 'text-[rgb(114_121_131/var(--tw-text-opacity))]';
+
+  if (absValue >= 1000) {
+    const sign = isPositive ? '+' : isNegative ? '-' : '';
+    return {
+      text: `${sign}${diffCompactFormatter.format(absValue)}`,
+      className,
+    };
+  }
+
+  return { text: `${numeric}%`, className };
+}
+
+function Diff({ children }: { children: string }) {
+  const { text, className } = getDiffDisplay(children);
+  return <span className={className}>{text}</span>;
 }
 
 function PairPrice({ pair }: { pair: ScannerResult }) {
@@ -528,6 +591,10 @@ function Price({ children }: { children: number }) {
   function formatPrice(value: number): string {
     if (!isFinite(value) || value === 0) {
       return '0';
+    }
+
+    if (Math.abs(value) >= 1000) {
+      return numberFormatter.format(value);
     }
 
     // Use special formatting for very small prices

@@ -7,7 +7,12 @@ import type {
   OrderBy,
   SupportedChainName,
 } from './types';
-import { ALL_AGES_VALUE, ALL_CHAINS_VALUE, ALL_LIQUIDITIES_VALUE, ALL_VOLUMES_VALUE } from '../constants';
+import {
+  ALL_AGES_VALUE,
+  ALL_CHAINS_VALUE,
+  ALL_LIQUIDITIES_VALUE,
+  ALL_VOLUMES_VALUE,
+} from '../constants';
 
 export function FilterableTable({
   initialFilter,
@@ -49,7 +54,7 @@ export function FilterableTable({
   }, [chain, minVolume, maxAge, minLiquidity, excludeHoneypots, sort]);
 
   return (
-    <div>
+    <div className="h-full">
       <div className="sticky top-0 z-20 bg-[#0b1c22] border-b border-[#1b2a2f]">
         <Filters
           chain={chain}
